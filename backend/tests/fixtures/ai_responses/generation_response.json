@@ -1,0 +1,5 @@
+{
+  "html": "<!DOCTYPE html><html><head><title>Test</title></head><body><h1>Test Page</h1></body></html>",
+  "css": "body { margin: 0; padding: 0; font-family: sans-serif; }",
+  "js": "console.log('loaded');"
+}

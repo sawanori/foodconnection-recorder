@@ -1,3 +1,8 @@
+// NOTE: これらの型は手動で管理されています。
+// バックエンド起動後に `npm run codegen` を実行すると、
+// lib/graphql/__generated__/types.ts にGraphQLスキーマから自動生成された型が出力されます。
+// 将来的にはこのファイルの型を自動生成版に移行する予定です。
+
 export enum JobStatus {
   PENDING = 'PENDING',
   RUNNING = 'RUNNING',
@@ -53,4 +58,21 @@ export interface CreateJobInput {
   startPage: number;
   endPage: number;
   outputDir: string;
+}
+
+export interface ReplicationJob {
+  id: string;
+  inputFolder: string;
+  status: string;
+  currentIteration: number;
+  similarityScore?: number | null;
+  metricsJson?: string | null;
+  outputDir: string;
+  htmlFilename?: string | null;
+  cssFilename?: string | null;
+  jsFilename?: string | null;
+  sourceUrl?: string | null;
+  errorMessage?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

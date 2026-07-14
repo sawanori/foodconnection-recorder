@@ -1,0 +1,39 @@
+{# Source: base_image_generator.py - JS_FROM_VIDEO_PROMPT #}
+{# Purpose: Prompt for generating JavaScript from video recording #}
+
+添付の動画は、Webページをスクロールしながら録画したものです。
+動画を分析して、以下のHTMLに対応するJavaScriptを生成してください。
+
+## 参照HTML
+```html
+{{ html_content }}
+```
+
+## 参照CSS
+```css
+{{ css_content }}
+```
+
+## 動画から抽出すべき情報
+1. **スクロールアニメーション**: 要素が表示されるときのフェードイン、スライドイン等
+2. **ホバーエフェクト**: ボタンや画像のホバー時の変化
+3. **ナビゲーション**: ハンバーガーメニューの開閉、スムーススクロール
+4. **スライダー/カルーセル**: 画像の自動切り替えやスワイプ
+5. **モーダル/ポップアップ**: 表示・非表示のトリガー
+6. **その他インタラクション**: クリック、フォーム送信等
+
+## JS生成要件
+1. **バニラJS**: 外部ライブラリを使用しない（必要最小限のコード）
+2. **イベントリスナー**: DOMContentLoadedで初期化
+3. **パフォーマンス**: requestAnimationFrame、IntersectionObserverを適切に使用
+4. **アクセシビリティ**: キーボード操作も考慮
+
+## 出力形式
+JavaScriptのみをJSON形式で出力してください。
+アニメーションが見つからない場合は最小限の初期化コードを返してください。
+
+```json
+{
+  "js": "// script.js..."
+}
+```

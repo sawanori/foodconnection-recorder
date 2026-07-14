@@ -5,6 +5,7 @@ import { GET_RECORDS } from '@/lib/graphql/queries';
 import { RECORD_UPDATE_SUBSCRIPTION } from '@/lib/graphql/subscriptions';
 import { useState } from 'react';
 import { RecordStatus, Record } from '@/types';
+import { useToast } from '@/hooks/useToast';
 
 interface RecordTableProps {
   jobId: string;
@@ -12,6 +13,7 @@ interface RecordTableProps {
 
 export function RecordTable({ jobId }: RecordTableProps) {
   const [filter, setFilter] = useState<string>('all');
+  const { showToast } = useToast();
 
   // 初期データ取得
   const { data, loading } = useQuery(GET_RECORDS, {
@@ -135,7 +137,7 @@ export function RecordTable({ jobId }: RecordTableProps) {
                       <div className="flex gap-2">
                         <button
                           className="text-blue-600 hover:underline text-sm"
-                          onClick={() => alert('プレビュー機能は未実装')}
+                          onClick={() => showToast('プレビュー機能は未実装', 'info')}
                         >
                           プレビュー
                         </button>

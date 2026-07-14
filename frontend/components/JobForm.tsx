@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useMutation, useLazyQuery } from '@apollo/client';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useMutation } from '@apollo/client';
 import { CREATE_JOB, START_JOB, CREATE_SINGLE_URL_JOB } from '@/lib/graphql/mutations';
-import { SELECT_DIRECTORY } from '@/lib/graphql/queries';
+import { useDirectorySelector } from '@/hooks/useDirectorySelector';
+import { useToast } from '@/hooks/useToast';
 
 interface JobFormProps {
   onJobStarted: (jobId: string) => void;
@@ -18,49 +19,30 @@ export function JobForm({ onJobStarted }: JobFormProps) {
   const [singleUrl, setSingleUrl] = useState('');
   const [outputDir, setOutputDir] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSelectingDir, setIsSelectingDir] = useState(false);
 
-  // クエリ発行時のカウンターで新しい結果かどうかを判定
-  const queryCountRef = useRef(0);
-  const lastProcessedCountRef = useRef(0);
+  const { showToast } = useToast();
 
   const [createJob] = useMutation(CREATE_JOB);
   const [createSingleUrlJob] = useMutation(CREATE_SINGLE_URL_JOB);
   const [startJob] = useMutation(START_JOB);
 
-  // ディレクトリ選択クエリ
-  const [selectDirectory, { data: dirData, loading: dirLoading, error: dirError }] = useLazyQuery(SELECT_DIRECTORY, {
-    fetchPolicy: 'network-only',
-  });
+  const handleDirSelected = useCallback((path: string) => {
+    setOutputDir(path);
+  }, []);
 
-  // ディレクトリ選択結果を処理
+  const { selectDirectory, isSelecting: isSelectingDir, error: dirError } =
+    useDirectorySelector(handleDirSelected);
+
+  // ディレクトリ選択エラーをtoastで表示
+  const lastDirErrorRef = useRef<string | null>(null);
   useEffect(() => {
-    if (dirLoading) return;
-    if (queryCountRef.current === lastProcessedCountRef.current) return;
-
-    lastProcessedCountRef.current = queryCountRef.current;
-
-    if (dirData?.selectDirectory && isSelectingDir) {
-      setOutputDir(dirData.selectDirectory);
-      setIsSelectingDir(false);
-    } else if (dirData && !dirData.selectDirectory && isSelectingDir) {
-      setIsSelectingDir(false);
+    if (dirError && dirError !== lastDirErrorRef.current) {
+      lastDirErrorRef.current = dirError;
+      showToast(dirError, 'error');
+    } else if (!dirError) {
+      lastDirErrorRef.current = null;
     }
-  }, [dirData, dirLoading, isSelectingDir]);
-
-  useEffect(() => {
-    if (dirError && isSelectingDir) {
-      setIsSelectingDir(false);
-      console.error('Directory selection error:', dirError);
-      alert(`フォルダの選択に失敗しました: ${dirError.message}`);
-    }
-  }, [dirError, isSelectingDir]);
-
-  const handleSelectOutputDir = useCallback(() => {
-    setIsSelectingDir(true);
-    queryCountRef.current += 1;
-    selectDirectory();
-  }, [selectDirectory]);
+  }, [dirError, showToast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,18 +50,18 @@ export function JobForm({ onJobStarted }: JobFormProps) {
     // バリデーション
     if (jobType === 'bulk') {
       if (startPage < 1 || endPage < startPage) {
-        alert('ページ番号を正しく入力してください');
+        showToast('ページ番号を正しく入力してください', 'warning');
         return;
       }
     } else {
       if (!singleUrl || !singleUrl.startsWith('http')) {
-        alert('有効なURLを入力してください（http:// または https://）');
+        showToast('有効なURLを入力してください（http:// または https://）', 'warning');
         return;
       }
     }
 
     if (!outputDir.trim()) {
-      alert('保存先ディレクトリを選択してください');
+      showToast('保存先ディレクトリを選択してください', 'warning');
       return;
     }
 
@@ -92,30 +74,31 @@ export function JobForm({ onJobStarted }: JobFormProps) {
         // バルクジョブ作成
         const { data: createData } = await createJob({
           variables: {
-            input: { startPage, endPage, outputDir }
-          }
+            input: { startPage, endPage, outputDir },
+          },
         });
         jobId = createData.createJob.id;
       } else {
         // 単一URLジョブ作成
         const { data: createData } = await createSingleUrlJob({
           variables: {
-            input: { url: singleUrl, outputDir }
-          }
+            input: { url: singleUrl, outputDir },
+          },
         });
         jobId = createData.createSingleUrlJob.id;
       }
 
       // ジョブ開始
       await startJob({
-        variables: { id: jobId }
+        variables: { id: jobId },
       });
 
+      showToast('ジョブを開始しました', 'success');
       onJobStarted(jobId);
-
     } catch (error) {
       console.error('Job creation failed:', error);
-      alert('ジョブの作成に失敗しました');
+      showToast('ジョブの作成に失敗しました', 'error');
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -126,9 +109,7 @@ export function JobForm({ onJobStarted }: JobFormProps) {
 
       {/* ジョブタイプ選択 */}
       <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          ジョブタイプ
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">ジョブタイプ</label>
         <div className="flex gap-4">
           <label className="flex items-center cursor-pointer">
             <input
@@ -166,9 +147,7 @@ export function JobForm({ onJobStarted }: JobFormProps) {
       {/* 単一URL入力 */}
       {jobType === 'single' && (
         <div className="mb-4">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            URL
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">URL</label>
           <input
             type="url"
             value={singleUrl}
@@ -187,41 +166,35 @@ export function JobForm({ onJobStarted }: JobFormProps) {
       {/* バルクジョブ用のページ範囲 */}
       {jobType === 'bulk' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            開始ページ
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={startPage}
-            onChange={(e) => setStartPage(Number(e.target.value))}
-            disabled={isSubmitting}
-            className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-            required
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            終了ページ
-          </label>
-          <input
-            type="number"
-            min="1"
-            value={endPage}
-            onChange={(e) => setEndPage(Number(e.target.value))}
-            disabled={isSubmitting}
-            className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-            required
-          />
-        </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">開始ページ</label>
+            <input
+              type="number"
+              min="1"
+              value={startPage}
+              onChange={(e) => setStartPage(Number(e.target.value))}
+              disabled={isSubmitting}
+              className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">終了ページ</label>
+            <input
+              type="number"
+              min="1"
+              value={endPage}
+              onChange={(e) => setEndPage(Number(e.target.value))}
+              disabled={isSubmitting}
+              className="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+              required
+            />
+          </div>
         </div>
       )}
 
       <div className="mb-4">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          保存先ディレクトリ
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">保存先ディレクトリ</label>
         <div className="flex gap-2">
           <input
             type="text"
@@ -234,7 +207,7 @@ export function JobForm({ onJobStarted }: JobFormProps) {
           />
           <button
             type="button"
-            onClick={handleSelectOutputDir}
+            onClick={selectDirectory}
             disabled={isSubmitting || isSelectingDir}
             className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >

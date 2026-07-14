@@ -5,6 +5,7 @@ import { GET_RECORDS } from '@/lib/graphql/queries';
 import { RETRY_RECORD } from '@/lib/graphql/mutations';
 import { RecordStatus, Record } from '@/types';
 import { useState } from 'react';
+import { useToast } from '@/hooks/useToast';
 
 interface ErrorLogProps {
   jobId: string;
@@ -12,30 +13,31 @@ interface ErrorLogProps {
 
 export function ErrorLog({ jobId }: ErrorLogProps) {
   const [retryingIds, setRetryingIds] = useState<Set<string>>(new Set());
+  const { showToast } = useToast();
 
   const { data, loading, refetch } = useQuery(GET_RECORDS, {
-    variables: { jobId }
+    variables: { jobId },
   });
 
   const [retryRecord] = useMutation(RETRY_RECORD);
 
   const handleRetry = async (recordId: string) => {
-    setRetryingIds(prev => new Set(prev).add(recordId));
+    setRetryingIds((prev) => new Set(prev).add(recordId));
 
     try {
       await retryRecord({
-        variables: { id: recordId }
+        variables: { id: recordId },
       });
 
       // データ再取得
       await refetch();
 
-      alert('レコードを再実行キューに追加しました');
+      showToast('レコードを再実行キューに追加しました', 'success');
     } catch (error) {
       console.error('Retry failed:', error);
-      alert('再実行に失敗しました');
+      showToast('再実行に失敗しました', 'error');
     } finally {
-      setRetryingIds(prev => {
+      setRetryingIds((prev) => {
         const next = new Set(prev);
         next.delete(recordId);
         return next;
@@ -53,16 +55,14 @@ export function ErrorLog({ jobId }: ErrorLogProps) {
 
   const records: Record[] = data?.records || [];
   const failedRecords = records.filter(
-    r => r.status === RecordStatus.FAILED || r.status === RecordStatus.SKIPPED
+    (r) => r.status === RecordStatus.FAILED || r.status === RecordStatus.SKIPPED,
   );
 
   if (failedRecords.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow-md p-6">
         <h2 className="text-xl font-bold mb-4">エラーログ</h2>
-        <div className="text-gray-600 text-center py-8">
-          エラーはありません
-        </div>
+        <div className="text-gray-600 text-center py-8">エラーはありません</div>
       </div>
     );
   }
@@ -70,9 +70,7 @@ export function ErrorLog({ jobId }: ErrorLogProps) {
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden">
       <div className="p-4 border-b border-gray-200 bg-red-50">
-        <h2 className="text-xl font-bold text-red-800">
-          エラーログ ({failedRecords.length}件)
-        </h2>
+        <h2 className="text-xl font-bold text-red-800">エラーログ ({failedRecords.length}件)</h2>
       </div>
 
       <div className="divide-y divide-gray-200">
@@ -81,17 +79,17 @@ export function ErrorLog({ jobId }: ErrorLogProps) {
             <div className="flex justify-between items-start mb-2">
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-semibold text-gray-700">
-                    #{index + 1}
-                  </span>
+                  <span className="text-sm font-semibold text-gray-700">#{index + 1}</span>
                   <span className="text-sm font-medium text-gray-900">
                     {record.shopName || '(店舗名未取得)'}
                   </span>
-                  <span className={`px-2 py-1 rounded text-xs font-medium ${
-                    record.status === RecordStatus.FAILED
-                      ? 'bg-red-100 text-red-800'
-                      : 'bg-yellow-100 text-yellow-800'
-                  }`}>
+                  <span
+                    className={`px-2 py-1 rounded text-xs font-medium ${
+                      record.status === RecordStatus.FAILED
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-yellow-100 text-yellow-800'
+                    }`}
+                  >
                     {record.status === RecordStatus.FAILED ? '失敗' : 'スキップ'}
                   </span>
                 </div>

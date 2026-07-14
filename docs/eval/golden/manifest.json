@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "case_01_kashiwa_chuka",
+      "note": "GTあり。柏駅の中華料理店（公開飲食店紹介ページ）。source.html/target_screenshot.pngともに現物。",
+      "input_folder": "inputs/case_01_kashiwa_chuka",
+      "generated_dir": "../../../output/baseline_case_01_kashiwa_chuka",
+      "target_screenshot": "inputs/case_01_kashiwa_chuka/target_screenshot.png",
+      "source_html": "inputs/case_01_kashiwa_chuka/source.html"
+    },
+    {
+      "name": "case_02_kumamoto_gyutan",
+      "note": "GTあり。熊本市南区の牛タン専門店（公開飲食店紹介ページ）。source.html/target_screenshot.pngともに現物。",
+      "input_folder": "inputs/case_02_kumamoto_gyutan",
+      "generated_dir": "../../../output/baseline_case_02_kumamoto_gyutan",
+      "target_screenshot": "inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+      "source_html": "inputs/case_02_kumamoto_gyutan/source.html"
+    },
+    {
+      "name": "case_03_kitasenju_izakaya",
+      "note": "GTなし。北千住の居酒屋（公開飲食店紹介ページ）。source.html無し（テキストF1はNone扱い）。",
+      "input_folder": "inputs/case_03_kitasenju_izakaya",
+      "generated_dir": "../../../output/baseline_case_03_kitasenju_izakaya",
+      "target_screenshot": "inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+      "source_html": null
+    },
+    {
+      "name": "case_04_osaka_lepetitmouton",
+      "note": "GTなし。大阪北堀江のダイニングバー（公開飲食店紹介ページ）。",
+      "input_folder": "inputs/case_04_osaka_lepetitmouton",
+      "generated_dir": "../../../output/baseline_case_04_osaka_lepetitmouton",
+      "target_screenshot": "inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+      "source_html": null
+    },
+    {
+      "name": "case_05_ebisu_sushi",
+      "note": "GTなし。恵比寿の寿司店（公開飲食店紹介ページ）。",
+      "input_folder": "inputs/case_05_ebisu_sushi",
+      "generated_dir": "../../../output/baseline_case_05_ebisu_sushi",
+      "target_screenshot": "inputs/case_05_ebisu_sushi/target_screenshot.png",
+      "source_html": null
+    },
+    {
+      "name": "case_06_toyoshimake",
+      "note": "GTなし（FireShotキャプチャ）。大阪難波の鉄板焼き店、公式サイト toyoshimake.com。target_url.txt にURLを保持（自動リファインでは未使用、手動ブラッシュアップ用）。",
+      "input_folder": "inputs/case_06_toyoshimake",
+      "generated_dir": "../../../output/baseline_case_06_toyoshimake",
+      "target_screenshot": "inputs/case_06_toyoshimake/target_screenshot.png",
+      "source_html": null
+    },
+    {
+      "name": "case_07_citizen_kizashi",
+      "note": "GTなし。citizen.jp特設ページ。",
+      "input_folder": "inputs/case_07_citizen_kizashi",
+      "generated_dir": "../../../output/baseline_case_07_citizen_kizashi",
+      "target_screenshot": "inputs/case_07_citizen_kizashi/target_screenshot.png",
+      "source_html": null
+    },
+    {
+      "name": "case_08_nonturn",
+      "note": "GTなし（FireShotキャプチャ）。自社サイト non-turn.com。target_url.txt にURLを保持。",
+      "input_folder": "inputs/case_08_nonturn",
+      "generated_dir": "../../../output/baseline_case_08_nonturn",
+      "target_screenshot": "inputs/case_08_nonturn/target_screenshot.png",
+      "source_html": null
+    }
+  ]
+}

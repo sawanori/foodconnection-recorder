@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "name": "case_01_kashiwa_chuka",
+      "gt": true,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 84.62,
+      "masked_visual": 82.6,
+      "text_f1": 91.87,
+      "height_ratio": 0.8979,
+      "unmasked_cfs": 75.57,
+      "error": null
+    },
+    {
+      "name": "case_02_kumamoto_gyutan",
+      "gt": true,
+      "region_source": "asset_filename_band_partial",
+      "masked_cfs": 73.6,
+      "masked_visual": 71.46,
+      "text_f1": 79.35,
+      "height_ratio": 0.8375,
+      "unmasked_cfs": 66.73,
+      "error": null
+    },
+    {
+      "name": "case_03_kitasenju_izakaya",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 75.28,
+      "masked_visual": 72.53,
+      "text_f1": null,
+      "height_ratio": 0.8788,
+      "unmasked_cfs": 64.63,
+      "error": null
+    },
+    {
+      "name": "case_04_osaka_lepetitmouton",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 86.27,
+      "masked_visual": 84.74,
+      "text_f1": null,
+      "height_ratio": 0.9523,
+      "unmasked_cfs": 79.54,
+      "error": null
+    },
+    {
+      "name": "case_05_ebisu_sushi",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 93.53,
+      "masked_visual": 92.81,
+      "text_f1": null,
+      "height_ratio": 0.9909,
+      "unmasked_cfs": 86.3,
+      "error": null
+    },
+    {
+      "name": "case_06_toyoshimake",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 74.46,
+      "masked_visual": 71.62,
+      "text_f1": null,
+      "height_ratio": 0.8716,
+      "unmasked_cfs": 66.26,
+      "error": null
+    },
+    {
+      "name": "case_07_citizen_kizashi",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 42.45,
+      "masked_visual": 36.06,
+      "text_f1": null,
+      "height_ratio": 0.5537,
+      "unmasked_cfs": 38.6,
+      "error": null
+    },
+    {
+      "name": "case_08_nonturn",
+      "gt": false,
+      "region_source": "asset_filename_band",
+      "masked_cfs": 87.79,
+      "masked_visual": 86.43,
+      "text_f1": null,
+      "height_ratio": 0.9066,
+      "unmasked_cfs": 83.51,
+      "error": null
+    }
+  ]
+}

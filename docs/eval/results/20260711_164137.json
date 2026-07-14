@@ -1,0 +1,33 @@
+{
+  "cfs": 73.37,
+  "visual_overall": 70.41,
+  "visual_sections": [
+    87.57,
+    90.5,
+    78.49,
+    88.55,
+    88.5,
+    28.78
+  ],
+  "text_f1": null,
+  "asset_coverage": 100.0,
+  "height_ratio": 0.9136,
+  "details": {
+    "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/smoke_phase4/case_05_ebisu_sushi",
+    "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+    "source_html_path": null,
+    "viewport_width": 1366,
+    "section_count": 6,
+    "generated_dimensions": {
+      "width": 1366,
+      "height": 9507
+    },
+    "target_dimensions": {
+      "width": 1366,
+      "height": 10406
+    },
+    "section_mean": 77.06,
+    "mask_regions_applied": 0
+  },
+  "text_f1_inventory": null
+}

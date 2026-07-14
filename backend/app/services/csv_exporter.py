@@ -4,11 +4,16 @@ CSV出力サービス
 ジョブの処理結果をCSV形式で出力します。
 """
 import csv
+import logging
 from pathlib import Path
+
 from sqlalchemy import select
+
+from app.config import settings
 from app.database import get_session
 from app.models import RecordModel
-from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 async def export_job_report(job_id: str, output_dir: str) -> str:
@@ -69,5 +74,5 @@ async def export_job_report(job_id: str, output_dir: str) -> str:
                 record.updated_at.strftime('%Y-%m-%d %H:%M:%S')
             ])
 
-    print(f"CSV report exported: {csv_path}")
+    logger.info(f"CSV report exported: {csv_path}")
     return str(csv_path)

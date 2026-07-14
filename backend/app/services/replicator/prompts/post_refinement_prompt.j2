@@ -1,0 +1,55 @@
+{# Source: refinement.py - post_refinement_prompt (inline in post_generation_url_refinement) #}
+{# Purpose: Prompt for post-generation URL-based refinement #}
+# タスク: 生成されたWebサイトを元のURLのデザインに完全一致させる
+
+## 元のWebページ情報
+
+**参考URL**: {{ source_url }}
+
+上記URLのWebページをキャプチャして生成したHTML/CSS/JSファイルです。
+このURLのWebページのデザインに**完全一致**するように、以下の3ファイルを修正してください。
+
+## 最重要目標
+
+元のWebページ（{{ source_url }}）のデザインと**ピクセル単位で完全一致**させることです。
+
+特に以下の点に注意：
+1. **色の完全一致**: 背景色、文字色、ボーダー色、グラデーション
+2. **レイアウトの完全一致**: 余白、パディング、配置、サイズ
+3. **フォントの完全一致**: font-family, font-size, font-weight, line-height, letter-spacing
+4. **視覚効果の完全一致**: shadow, border-radius, opacity, transition
+
+## 既存コード
+
+### HTML (index.html)
+```html
+{{ html_content }}
+```
+
+### CSS (styles.css)
+```css
+{{ css_content }}
+```
+
+### JavaScript (script.js)
+```javascript
+{{ js_content }}
+```
+
+## 出力形式
+
+完全一致させた3ファイルを以下の形式で出力してください：
+
+```html:index.html
+[修正されたHTML全体]
+```
+
+```css:styles.css
+[修正されたCSS全体]
+```
+
+```javascript:script.js
+[修正されたJavaScript全体]
+```
+
+**重要**: コード全体を出力してください。省略せず、すべての行を含めてください。

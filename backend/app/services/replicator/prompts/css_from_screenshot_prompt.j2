@@ -1,0 +1,36 @@
+{# Source: base_image_generator.py - CSS_FROM_SCREENSHOT_PROMPT #}
+{# Purpose: Prompt for generating CSS from screenshot with reference HTML #}
+
+添付のスクリーンショット画像を参照して、以下のHTMLに対応するCSSを生成してください。
+
+## 参照HTML
+```html
+{{ html_content }}
+```
+
+## デザイン要素
+- 抽出された色: {{ design_colors }}
+- 抽出されたフォント: {{ design_fonts }}
+
+## CSS生成要件
+1. **視覚的再現**: スクリーンショットの見た目を忠実に再現
+2. **色**: 正確なHEX値またはRGB値を使用（デザイン要素を参考に）
+3. **フォント**: フォントファミリー、サイズ、太さ、行間を正確に
+4. **レイアウト**: Flexbox/CSS Gridを使用して正確な配置
+5. **余白**: margin/paddingを正確に（box-sizing: border-box推奨）
+6. **背景**: 背景色、グラデーション、パターンを再現
+7. **ボーダー**: 枠線、角丸を正確に
+8. **レスポンシブ**: メディアクエリで768px以下のスマホ対応
+
+## 画像
+- 画像URLは元のHTMLから抽出したものを使用
+- **picsum.photos等の外部プレースホルダURLは使用禁止**。見つからない場合は画像タグを使わずCSS背景（単色/グラデーション）で表現
+
+## 出力形式
+CSSのみをJSON形式で出力してください。
+
+```json
+{
+  "css": "/* styles.css */..."
+}
+```

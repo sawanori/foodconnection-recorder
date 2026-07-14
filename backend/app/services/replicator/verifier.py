@@ -6,7 +6,8 @@
 import base64
 import logging
 import os
-from typing import Dict, Any
+from typing import Any, Dict, cast
+
 from playwright.async_api import async_playwright
 
 from .image_comparator import ImageComparator
@@ -140,13 +141,70 @@ class Verifier:
             # フルページスクリーンショット
             screenshot = await page.screenshot(full_page=True)
 
-            return screenshot
+            return cast(bytes, screenshot)
 
         except Exception as e:
             target = "file" if is_file else "URL"
             raise VerificationError(f"Failed to capture {target} screenshot: {e}")
         finally:
             await context.close()
+
+    async def verify_local(
+        self,
+        generated_dir: str,
+        target_screenshot_path: str,
+        iteration: int = 1,
+        viewport_width: int = VIEWPORT_WIDTH,
+    ) -> Dict[str, Any]:
+        """ローカル生成dir vs ローカルPNG を比較する（URL不要）。
+
+        `evaluation.render_page` を使って生成HTMLをフルページ撮影し、
+        対象スクリーンショット（ローカルPNG）と ImageComparator で比較する。
+        レンダリング部は evaluation.py に集約し、ここでは比較レポートを組み立てる。
+
+        Args:
+            generated_dir: index.html を含む生成物ディレクトリの絶対パス
+            target_screenshot_path: 対象（ground truth）PNG のパス
+            iteration: 検証イテレーション番号（レポート表示用）
+            viewport_width: レンダリング時のビューポート幅
+
+        Returns:
+            {
+                "similarity_score": float,
+                "diff_report": str,
+                "diff_regions": list,
+                "diff_pixels": int,
+            }
+
+        Raises:
+            VerificationError: 生成物または対象PNGが見つからない場合
+        """
+        # 遅延importで循環参照を回避（evaluation は verifier を参照しない）。
+        from .evaluation import render_page
+
+        index_path = os.path.join(generated_dir, "index.html")
+        if not os.path.exists(index_path):
+            raise VerificationError(f"Generated HTML not found: {index_path}")
+        if not os.path.exists(target_screenshot_path):
+            raise VerificationError(f"Target screenshot not found: {target_screenshot_path}")
+
+        try:
+            generated_screenshot = await render_page(generated_dir, viewport_width)
+        except Exception as e:
+            raise VerificationError(f"Screenshot capture failed: {e}") from e
+
+        with open(target_screenshot_path, "rb") as f:
+            target_screenshot = f.read()
+
+        comparison = self.comparator.compare(target_screenshot, generated_screenshot)
+        diff_report = self.comparator.generate_diff_report(comparison, iteration)
+
+        return {
+            "similarity_score": comparison["similarity"],
+            "diff_report": diff_report,
+            "diff_regions": comparison["diff_regions"],
+            "diff_pixels": comparison["diff_pixels"],
+        }
 
     async def quick_check(self, html_path: str) -> bool:
         """

@@ -1,0 +1,260 @@
+{
+  "feature": "agent-skill-site-replication",
+  "version": 2,
+  "review_note": "v2: Codex + Opus4.8 の敵対的レビュー反映。ハーネス妥当化を第一段に、fail-closed・マスク常時・決定的ラチェット・同条件baseline・視認プローブを追加。詳細は adversarial-review.md。",
+  "tasks": [
+    {
+      "task_id": "task_001",
+      "title": "ハーネス妥当化: 決定的 eval CLI（マスク常時＋反ゲーミング＋ラチェット）",
+      "goal": "スキル経路で CFS が『原本貼付け』でゲーミングされないよう、画像領域マスク・perceptual-hash backstop・決定的ラチェットを持つ eval CLI を作る。Anthropic 非呼出。",
+      "scope": [
+        "scripts/replicate_eval.py: --out <生成dir> --target <PNG> --regions <manifest.json or regions.json> --source-html <opt> [--ratchet --best-dir <dir>] --json",
+        "image_regions を evaluation.evaluate の mask_regions に常時渡し、layout/text/構造で採点（原本貼付けをマスクで無力化）",
+        "反ゲーミング backstop: assets/ 内の各画像を target の対応領域と perceptual-hash(aHash/dHash, Pillow+numatで実装) で照合し、高一致(=原本コピー)なら cheat_suspected=true → CFS を無効(または0)化",
+        "masked面積上限: image_regions の総面積がページの50%超なら cheat_suspected（マスクで隠して稼ぐのを防ぐ）",
+        "決定的ラチェット: --ratchet --best-dir 指定時、best(前回) vs candidate(out) を評価し replicator_runner._ratchet_ok 相当(cfs>=best+margin かつ 全section>=initial-tolerance)で採否を判定、採用時のみ best を原子更新、判定結果をJSON返却",
+        "placeholder 検出: 生成dir全体(html/css/js)から URL 抽出し、ローカル相対パス＋許可なし外部(picsum/unsplash/data:/http)を検出",
+        "height_ratio と『末尾セクション0.0』を明示警告",
+        "レンダリング/評価失敗は例外を握り CFS=0＋reason で返す(捏造成功しない)"
+      ],
+      "non_scope": ["生成", "prep(バンド分割)", "Anthropic API 呼び出し", "新規pip依存"],
+      "files_to_read": [
+        "backend/app/services/replicator/evaluation.py",
+        "backend/app/services/replicator/image_comparator.py",
+        "backend/app/services/replicator_runner.py",
+        "backend/scripts/run_eval.py",
+        "backend/scripts/final_eval.py"
+      ],
+      "files_to_create": [
+        "backend/scripts/replicate_eval.py",
+        "backend/tests/test_replicate_scripts.py"
+      ],
+      "files_to_modify": [],
+      "dependencies": [],
+      "implementation_steps": [
+        "evaluate を mask_regions 常時付きで呼ぶラッパを実装(regions は manifest/json から)",
+        "aHash/dHash を Pillow+numpy で実装し、assets vs target 対応領域の一致度で cheat 判定",
+        "_ratchet_ok の判定ロジックを CLI に移植(settings の margin/tolerance を流用)し best/candidate を原子選択",
+        "placeholder 全dir検出・height_ratio 警告・エラーCFS0 を実装",
+        "テスト(最重要): (a)target画像を全面background に貼った生成物が cheat_suspected で無効化される (b)per-region小crop正当使用はcheat扱いにならない (c)ratchet がCFS低下候補を破棄 (d)placeholder全dir検出 (e)エラーCFS0 (f)API非呼出(grep+import時Anthropic生成なし)"
+      ],
+      "done_definition": [
+        "cd backend && venv/bin/python scripts/replicate_eval.py --out <既存生成dir> --target <PNG> --regions <manifest> が masked CFS を返す",
+        "grep -n 'messages.create\\|Anthropic(' backend/scripts/replicate_eval.py が 0件",
+        "pytest tests/test_replicate_scripts.py -v の反ゲーミング/ラチェットテストが PASS(原本貼付けが高得点にならないことを固定)"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python -m pytest tests/test_replicate_scripts.py -v",
+        "make lint"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_002",
+      "title": "同マスク baseline 生成（公平比較の基準）",
+      "goal": "API版の既存出力を同じマスク方針で再評価し、per-case の公平な比較基準を作る。生成せず、Anthropic 非呼出＝API費ゼロ。",
+      "scope": [
+        "scripts/replicate_baseline_masked.py: output/final_case_*/(または final_eval_results.json が指す生成dir) を各ケースの image_regions で mask 再評価",
+        "image_regions の出所: 既存 metrics_json/analysis があればそれ、無ければ target からの決定的簡易検出(連結成分)で近似(baseline用途に限る)",
+        "docs/plan/agent-skill/api_baseline_masked.json: per-case { name, gt(bool), masked_cfs, masked_visual, text_f1, height_ratio } を出力"
+      ],
+      "non_scope": ["新規生成", "Anthropic API", "スキル評価"],
+      "files_to_read": [
+        "backend/scripts/replicate_eval.py",
+        "docs/eval/final_eval_results.json",
+        "docs/eval/golden/manifest.json"
+      ],
+      "files_to_create": [
+        "backend/scripts/replicate_baseline_masked.py",
+        "docs/plan/agent-skill/api_baseline_masked.json"
+      ],
+      "files_to_modify": ["backend/tests/test_replicate_scripts.py"],
+      "dependencies": ["task_001"],
+      "implementation_steps": [
+        "final_eval_results.json から各ケースの生成dir/target/image_regions を解決",
+        "replicate_eval のマスク評価を各ケースに適用し per-case masked CFS を集計",
+        "api_baseline_masked.json に GT有無付きで出力",
+        "test: baseline が全ケース masked_cfs を持ち、API非呼出"
+      ],
+      "done_definition": [
+        "cd backend && venv/bin/python scripts/replicate_baseline_masked.py が api_baseline_masked.json を生成(8ケース)",
+        "grep -n 'messages.create\\|Anthropic(' backend/scripts/replicate_baseline_masked.py が 0件",
+        "api_baseline_masked.json に per-case masked_cfs と gt フラグがある"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python scripts/replicate_baseline_masked.py",
+        "cd backend && venv/bin/python -m pytest tests/test_replicate_scripts.py -v"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_003",
+      "title": "視認プローブ（band-max-px をデータ決定）",
+      "goal": "Claude Code が縦長スクショをバンド分割で十分な精度で視認できるか実測し、band-max-px(1600 vs 2576)を根拠付きで決める。",
+      "scope": [
+        "既知テキスト(様々なフォントサイズ)・色パッチ・座標マーカーを埋めた合成長尺画像(例: 1366x10000)を生成",
+        "band-max-px=1600 と 2576 の2条件でバンド分割→Claude Code(サブエージェント可)に Read させ、テキスト読取率・色ΔE・要素位置の復元精度を測る",
+        "docs/plan/agent-skill/viewing-probe.md に結果と採用px・根拠を記録"
+      ],
+      "non_scope": ["本番スキル", "実ゴールデンでの生成"],
+      "files_to_read": ["backend/app/services/replicator/base_image_generator.py"],
+      "files_to_create": [
+        "backend/scripts/make_probe_image.py",
+        "docs/plan/agent-skill/viewing-probe.md"
+      ],
+      "files_to_modify": [],
+      "dependencies": [],
+      "implementation_steps": [
+        "PIL で既知内容の合成長尺画像を生成する CLI",
+        "2条件でバンド分割し、Claude Code に構造インベントリを出させ GT と照合(このタスクは視認の実測が主目的)",
+        "採用 px と根拠を viewing-probe.md に記録"
+      ],
+      "done_definition": [
+        "make_probe_image.py が合成画像を生成",
+        "viewing-probe.md に 1600/2576 の復元精度データと採用pxの根拠が記載される",
+        "採用 px が推測でなく実測に基づく"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python scripts/make_probe_image.py --out /tmp/probe.png"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_004",
+      "title": "決定的プレップCLI（manifest スキーマ確定）",
+      "goal": "入力フォルダから PageSpec・バンド分割・manifest を生成。image_regions はスキルが後で埋める空欄で用意。Anthropic 非呼出。",
+      "scope": [
+        "scripts/replicate_prep.py: --folder --out --band-max-px(task_003決定) --assets crop|gpt-image-2|none(既定crop)",
+        "build_page_spec→<out>/_spec.md(text_inventory全件・色・フォント・見出し)",
+        "target を band-max-px でバンド分割→<out>/_bands/band_NN.png(全域被覆・40pxオーバーラップ)",
+        "<out>/_manifest.json スキーマ確定: {version, target(絶対パス,幅,高さ), bands:[{file,y_start,y_end}], image_regions:[](初期空・スキルが記入), allowed_assets:[], source_html:bool, page_spec_summary}",
+        "gpt-image-2 は --assets gpt-image-2 の時のみ(既定crop/none は Higgsfield 非呼出=外部費ゼロ)"
+      ],
+      "non_scope": ["生成", "評価", "Anthropic API", "gpt-image-2 を既定にする"],
+      "files_to_read": [
+        "backend/app/services/replicator/page_spec.py",
+        "backend/app/services/replicator/base_image_generator.py",
+        "docs/plan/agent-skill/viewing-probe.md"
+      ],
+      "files_to_create": ["backend/scripts/replicate_prep.py"],
+      "files_to_modify": ["backend/tests/test_replicate_scripts.py"],
+      "dependencies": ["task_003"],
+      "implementation_steps": [
+        "バンド分割(band-max-px・40overlap・全域被覆)の PIL 実装",
+        "build_page_spec→_spec.md 整形(to_prompt_block 活用)",
+        "manifest スキーマを確定して出力(image_regions は空配列)",
+        "test: バンド全域被覆・上限px、_spec.md テキスト含有、manifest 必須キー、API非呼出"
+      ],
+      "done_definition": [
+        "cd backend && venv/bin/python scripts/replicate_prep.py --folder docs/eval/golden/inputs/case_05_ebisu_sushi --out /tmp/prep_case05 が _bands/ _spec.md _manifest.json を生成",
+        "grep -n 'messages.create\\|Anthropic(' backend/scripts/replicate_prep.py が 0件",
+        "manifest が確定スキーマ(image_regions空含む)を満たす(テスト)"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python scripts/replicate_prep.py --folder docs/eval/golden/inputs/case_05_ebisu_sushi --out /tmp/prep_case05",
+        "cd backend && venv/bin/python -m pytest tests/test_replicate_scripts.py -v"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_005",
+      "title": "Claude Code スキル定義（SKILL.md）",
+      "goal": "prep→視認→regions供給→執筆→eval機械追従→停止のワークフローを規定。ハーネス思想を明文化。",
+      "scope": [
+        ".claude/skills/replicate-site/SKILL.md",
+        "ワークフロー: (1)replicate_prep 実行 (2)_bands/*.png を順に Read＋_spec.md 読了 (3)自分の視認で image_regions(写真/ロゴのbbox)を _manifest.json に記入 (4)output/<name>/ 執筆: per-region切出しのみ・**target/バンド全面貼付け禁止**・テキストはPageSpec一字一句・placeholder禁止・レスポンシブ最小 (5)replicate_eval --ratchet --best-dir 実行 (6)**CLIの採否(採用/破棄)に機械追従**・cheat_suspected は即修正 (7)停止: height_ratio≥0.9 かつ CFS2連続非改善 or 目標到達 (8)最終CFS報告",
+        "ハーネス思想の明記: 毎反復CFS実測・ラチェットはCLI判定に従う・推測で完成としない・原本貼付け禁止"
+      ],
+      "non_scope": ["決定的処理のスキル内再実装(CLIに委譲)", "検証ループpatcherの移植"],
+      "files_to_read": [
+        "docs/plan/agent-skill/implementation-plan.md",
+        "backend/scripts/replicate_prep.py",
+        "backend/scripts/replicate_eval.py"
+      ],
+      "files_to_create": [".claude/skills/replicate-site/SKILL.md"],
+      "files_to_modify": [],
+      "dependencies": ["task_001", "task_004"],
+      "implementation_steps": [
+        "既存スキルの frontmatter/書式を1例参照",
+        "prep/eval の実在コマンドを正確に埋め込む",
+        "品質規約(per-region切出し・貼付け禁止・テキスト一字一句・placeholder禁止)とラチェット機械追従・停止条件・報告様式を規定"
+      ],
+      "done_definition": [
+        ".claude/skills/replicate-site/SKILL.md が存在し /replicate-site として認識される",
+        "実在コマンドのみ参照",
+        "反ゲーミング(貼付け禁止)・ラチェットCLI追従・非捏造 が明文化されている"
+      ],
+      "verify_commands": ["test -f .claude/skills/replicate-site/SKILL.md"],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_006",
+      "title": "プロトタイプ検証（GTあり case_01 必須・fail-closed）",
+      "goal": "スキルを実走し masked CFS を api_baseline_masked と per-case 比較。Anthropic Usage 増ゼロを実測。fail-closed。",
+      "scope": [
+        "case_01(GTあり)必須＋case_05 でスキル実走→output/skill_<name>/",
+        "replicate_eval(masked) で CFS 計測、api_baseline_masked.json と per-case 比較(case_01 は text_f1 も)",
+        "実走前後で Anthropic Console の Usage 増ゼロを実測(主証拠)。gpt-image-2 は既定offで外部費ゼロ",
+        "2-3回実行し median/worst"
+      ],
+      "non_scope": ["8ケース全部(task_007)"],
+      "files_to_read": [
+        "docs/plan/agent-skill/api_baseline_masked.json",
+        "docs/eval/golden/manifest.json"
+      ],
+      "files_to_create": [],
+      "files_to_modify": [],
+      "dependencies": ["task_002", "task_005"],
+      "implementation_steps": [
+        "case_01/05 を prep→スキル実走(regions供給・執筆・eval機械追従)",
+        "masked CFS を api_baseline_masked と per-case 比較",
+        "Anthropic Usage 増ゼロを Console で確認・記録"
+      ],
+      "done_definition": [
+        "output/skill_case_01/ と skill_case_05/ に生成物",
+        "case_01: masked visual と text_f1 が api_baseline_masked×0.95 以上(fail-closed)。case_05: masked visual が同基準以上",
+        "cheat_suspected=false かつ height_ratio≥0.9",
+        "スキル実走中の Anthropic Usage 増ゼロの証拠提示"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python scripts/replicate_eval.py --out output/skill_case_01 --target docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png --regions output/skill_case_01/_manifest.json --source-html docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_007",
+      "title": "ゴールデン8ケース検証と比較レポート（fail-closed・GT分離・3回）",
+      "goal": "8ケースを各3回スキル実走し、median が per-case 閾値(masked)を満たすか fail-closed で判定。比較レポート作成。",
+      "scope": [
+        "replicate_batch.sh で 8ケースを順次実走(各3回)",
+        "GT(case_01/02): masked visual＋text_f1、非GT: masked visual を per-case 閾値(api_baseline_masked×0.95)で判定",
+        "docs/plan/agent-skill/replicate-comparison.md: per-case median/worst、スキル vs api_baseline_masked vs baseline、成功数/全数、エラーはCFS0",
+        "未達は fail として明示(原因は付帯記録)"
+      ],
+      "non_scope": ["SKILL.md 大改修(未達なら task_005 小再オープン)"],
+      "files_to_read": ["docs/plan/agent-skill/api_baseline_masked.json", "docs/eval/baseline.md"],
+      "files_to_create": [
+        "backend/scripts/replicate_batch.sh",
+        "docs/plan/agent-skill/replicate-comparison.md"
+      ],
+      "files_to_modify": [],
+      "dependencies": ["task_006"],
+      "implementation_steps": [
+        "batch runner で 8ケース×3回を実走",
+        "per-case median/worst を集計し閾値判定(fail-closed)",
+        "比較レポートに GT分離・成功数・最悪ケースを記録"
+      ],
+      "done_definition": [
+        "replicate-comparison.md に8ケースの per-case median masked CFS(スキル/api_masked/baseline)と GT分離判定",
+        "GTケースは text_f1＋visual、非GTは visual が per-case 閾値以上(未達は fail と明記)",
+        "全ケース Anthropic Usage 増ゼロ、cheat_suspected=false",
+        "make check-all green"
+      ],
+      "verify_commands": [
+        "cd backend && venv/bin/python -m pytest tests/ -v",
+        "make check-all"
+      ],
+      "risk_level": "high"
+    }
+  ]
+}

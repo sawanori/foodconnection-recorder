@@ -8,10 +8,12 @@ import asyncio
 import logging
 from datetime import datetime
 from pathlib import Path
-from playwright.async_api import async_playwright, Page
+
+from playwright.async_api import Page, async_playwright
+
 from app.config import settings
-from app.utils.filename import sanitize_filename, get_unique_filename
-from app.services.errors import NetworkError, TimeoutError, FileSystemError
+from app.services.errors import FileSystemError, NetworkError, TimeoutError
+from app.utils.filename import get_unique_filename, sanitize_filename
 
 logger = logging.getLogger(__name__)
 
@@ -176,7 +178,7 @@ class RecorderService:
                 current_step += 1
             except Exception as e:
                 # ページ遷移やクラッシュ時はループ脱出
-                print(f"Scroll interrupted: {e}")
+                logger.warning(f"Scroll interrupted: {e}")
                 break
 
         # 最終調整（確実に最下部へ）
@@ -184,4 +186,4 @@ class RecorderService:
             await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
             await asyncio.sleep(1)
         except Exception as e:
-            print(f"Final scroll failed: {e}")
+            logger.warning(f"Final scroll failed: {e}")

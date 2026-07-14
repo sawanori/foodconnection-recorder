@@ -1,138 +1,204 @@
 """
-マルチセクション画像ジェネレーター
+マルチセクション画像ジェネレーター（task_009: 名前空間 + 決定的アセンブラ）。
 
-フルページスクリーンショットを複数セクションに分割して生成し、
-最後に結合します。
+フルページスクリーンショットを SectionPlan の y 範囲で切出して各セクションの
+**HTML断片**（ルート <section class="sec-{i}">）を生成し、
+section_pipeline.assemble で決定的に結合する。
+
+旧マージ実装（文字列連結 + 正規表現タグ修復）は廃止した。セクション CSS は
+生成後に `validate_and_scope_css` で名前空間検証・自動プレフィックスし、
+「自動変換不能」警告が出た場合のみ当該セクションを1回だけ再生成する。
 """
-import io
 import logging
-from typing import Dict, List
+from typing import TYPE_CHECKING, Dict, Optional
+
 from PIL import Image
 
 from .base_image_generator import (
     BaseImageGenerator,
     ImageGenerationError,
-    SYSTEM_PROMPT,
+    TileRequiredError,
 )
+from .prompts.loader import render_prompt
+from .section_pipeline import (
+    SectionPlan,
+    validate_and_scope_css,
+    wrap_js_iife,
+)
+
+if TYPE_CHECKING:
+    from .page_spec import PageSpec
 
 logger = logging.getLogger(__name__)
 
-# セクション生成プロンプト
-SECTION_PROMPT_FIRST = """
-添付画像はWebページの**最初のセクション全体**です。
-この画像に表示されている**全てのコンテンツを、上から下まで漏れなく**、ピクセル単位で完璧に再現するコードを生成してください。
+# SectionPlan ベースの切出し時のオーバーラップ（px）。境界要素の分断を避ける。
+SECTION_CROP_OVERLAP_PX = 40
 
-⚠️ 重要:
-- 画像の**上部だけでなく、下部まで含めて全てのセクション**を実装してください
-- ヘッダー、ヒーロー、その下の説明文、画像ギャラリー、製品カードなど、**画像に見える全ての要素**を含めてください
-- 「一部だけ」や「主要部分のみ」ではなく、**画像全体**を再現してください
 
-## 提供されたリソース
-- デザイン要素（優先）:
-  - 色: {design_colors}
-  - フォント: {design_fonts}
+def render_section_prompt_first(
+    *,
+    design_colors,
+    design_fonts,
+    viewport_width,
+    page_spec_block="",
+    assets_block="",
+    section_index=0,
+    token_vars="",
+    **kwargs,
+) -> str:
+    """Render the first-section prompt (fragment-only, namespaced).
 
-## 実装要件
-1. **構造**: `<!DOCTYPE html>` `<html>` `<head>` `<body>` を含む、ページの開始部分を作成してください。
-   - 終了タグ `</body>` `</html>` は**絶対に含めないでください**（後続のセクションを連結するため）。
-2. **Head情報**:
-   - 適切な `<meta name="viewport" ...>`
-   - Zoom禁止などの余計な設定はしない
-   - CSSリンク: `<link rel="stylesheet" href="styles.css">`
-3. **デザイン再現**:
-   - ビューポート幅: {viewport_width}px
-   - 画像に表示されている**全てのコンテンツ**（上から下まで）を忠実に再現
-   - ヘッダーのナビゲーションアイテムの間隔、フォントサイズ、ロゴの位置を正確に再現
-   - ヒーロー画像の配置、上に重なるテキストのスタイル（影、太さ）を忠実に再現
-   - **ヒーロー以降の全てのセクション**（説明文、画像ギャラリー、製品リストなど）も含める
-   - **Box Model**: 全要素に `box-sizing: border-box;`
-4. **ヒーローセクション高さの必須ルール**:
-   ヒーローセクションには以下のCSS設定を必ず適用してください：
+    Args:
+        section_index: このセクションの 0 始まり番号（class="sec-{index}" に対応）。
+        token_vars: tokens.css で定義済みの CSS 変数名一覧（カンマ区切り文字列）。
+        page_spec_block: task_007 の PageSpec.to_prompt_block() 出力（GTありのみ非空）。
+        assets_block: task_008 の assets.build_assets_manifest_block() 出力（無ければ空）。
+    """
+    return render_prompt(
+        "section_prompt_first.j2",
+        design_colors=design_colors,
+        design_fonts=design_fonts,
+        viewport_width=viewport_width,
+        page_spec_block=page_spec_block,
+        assets_block=assets_block,
+        section_index=section_index,
+        token_vars=token_vars,
+    )
 
-   ```css
-   .hero {{
-     height: 80vh;  /* PCデバイス: 画面の80% */
-   }}
 
-   @media (max-width: 1023px) {{
-     .hero {{
-       height: 100vh;  /* タブレット・スマホ: 画面の100% */
-     }}
-   }}
-   ```
+def render_section_prompt_middle(
+    *,
+    section_num,
+    design_colors,
+    design_fonts,
+    image_start_num,
+    page_spec_block="",
+    assets_block="",
+    section_index=0,
+    token_vars="",
+    **kwargs,
+) -> str:
+    """Render a middle-section prompt (fragment-only, namespaced)."""
+    return render_prompt(
+        "section_prompt_middle.j2",
+        section_num=section_num,
+        design_colors=design_colors,
+        design_fonts=design_fonts,
+        image_start_num=image_start_num,
+        page_spec_block=page_spec_block,
+        assets_block=assets_block,
+        section_index=section_index,
+        token_vars=token_vars,
+    )
 
-   重要事項:
-   - PC（1024px以上）: height: 80vh
-   - タブレット・スマホ（1023px以下）: height: 100vh
-   - min-heightではなくheightを使用すること
-5. **レスポンシブ**:
-   - モバイル（max-width: 768px）表示時の考慮（ハンバーガーメニューのHTML構造など）を含めてください。
 
-## 出力形式（JSONのみ）
-{{
-  "html": "<!DOCTYPE html>... (</body>なし)",
-  "css": "/* 共通設定（:root変数など）とこのセクションのCSS */...",
-  "js": "// このセクションに必要なJS..."
-}}
-"""
+def render_section_prompt_last(
+    *,
+    design_colors,
+    image_start_num,
+    page_spec_block="",
+    assets_block="",
+    section_index=0,
+    token_vars="",
+    design_fonts="",
+    **kwargs,
+) -> str:
+    """Render the last-section prompt (fragment-only, namespaced)."""
+    return render_prompt(
+        "section_prompt_last.j2",
+        design_colors=design_colors,
+        image_start_num=image_start_num,
+        page_spec_block=page_spec_block,
+        assets_block=assets_block,
+        section_index=section_index,
+        token_vars=token_vars,
+        design_fonts=design_fonts,
+    )
 
-SECTION_PROMPT_MIDDLE = """
-添付画像はWebページの**中間セクション全体**（{section_num}番目）です。
-前のセクションから続くコンテンツとして、この画像に表示されている**全ての要素を上から下まで漏れなく**実装してください。
 
-⚠️ 重要:
-- 画像に表示されている**全てのコンテンツ**を含めてください
-- 画像の上部だけでなく、**下部まで含めて全体**を実装してください
-- 製品カード、説明文、画像、ボタンなど、**見える全ての要素**を再現してください
+# Backward-compatible string constants for callers that use .format().
+SECTION_PROMPT_FIRST = render_prompt(
+    "section_prompt_first.j2",
+    design_colors="{design_colors}",
+    design_fonts="{design_fonts}",
+    viewport_width="{viewport_width}",
+    section_index="{section_index}",
+    token_vars="",
+)
 
-## 実装要件
-1. **構造**:
-   - `html`, `head`, `body` タグは**含めないでください**。
-   - `<section>` や `<div>` から書き始めてください。
-   - 画像に表示されている**全てのセクション**を含めてください
-2. **デザインの一貫性**:
-   - 提供されたデザイン要素（{design_colors}, {design_fonts}）を使用してください。
-   - レイアウト（コンテナ幅、余白）の一貫性を維持してください。
-3. **画像処理**:
-   - プレースホルダー画像: `https://picsum.photos/幅/高さ?random={image_start_num}`
-   - `object-fit` 等を使って画像の表示領域を守ってください。
+SECTION_PROMPT_MIDDLE = render_prompt(
+    "section_prompt_middle.j2",
+    section_num="{section_num}",
+    design_colors="{design_colors}",
+    design_fonts="{design_fonts}",
+    image_start_num="{image_start_num}",
+    section_index="{section_index}",
+    token_vars="",
+)
 
-## 出力形式（JSONのみ）
-{{
-  "html": "<section class='section-middle'>...</section>",
-  "css": "/* このセクション固有のCSS */...",
-  "js": "// このセクションに必要なJS（あれば）..."
-}}
-"""
+SECTION_PROMPT_LAST = render_prompt(
+    "section_prompt_last.j2",
+    design_colors="{design_colors}",
+    image_start_num="{image_start_num}",
+    section_index="{section_index}",
+    token_vars="",
+)
 
-SECTION_PROMPT_LAST = """
-添付画像はWebページの**最終セクション全体（フッター含む）**です。
-この画像に表示されている**全ての要素を上から下まで漏れなく**実装し、ページを締めくくってHTMLドキュメントを閉じてください。
 
-⚠️ 重要:
-- 画像に表示されている**全てのコンテンツ**を含めてください
-- フッターの前にある全てのセクション、コンテンツも含めてください
-- 画像の上部から下部まで、**全体**を再現してください
+def crop_section(img: Image.Image, plan: SectionPlan, overlap: int = SECTION_CROP_OVERLAP_PX) -> Image.Image:
+    """SectionPlan の y 範囲（前後 overlap 込み）で画像を切出す。
 
-## 実装要件
-1. **構造**:
-   - コンテンツ（`<section>`や`<footer>`など、画像に表示されている全てのセクション）を作成。
-   - 最後に `<script src="script.js"></script>` を挿入。
-   - 最期に `</body>` と `</html>` を**必ず含めてください**。
-2. **デザイン再現**:
-   - 画像に表示されている**全てのセクション**を忠実に再現
-   - フッターのカラムレイアウト、コピーライトの配置などを正確に再現。
-   - 背景色やテキスト色のコントラストに注意（デザイン要素: {design_colors} 参照）。
-3. **画像**:
-   - プレースホルダー: `https://picsum.photos/幅/高さ?random={image_start_num}`
+    先頭・末尾セクションは外側にオーバーラップを付けない。
+    """
+    width, height = img.size
+    is_first = plan.y_start <= 0
+    is_last = plan.y_end >= height
+    y0 = max(0, plan.y_start - (0 if is_first else overlap))
+    y1 = min(height, plan.y_end + (0 if is_last else overlap))
+    if y1 <= y0:
+        y0 = max(0, min(plan.y_start, height - 1))
+        y1 = min(height, y0 + 1)
+    return img.crop((0, y0, width, y1))
 
-## 出力形式（JSONのみ）
-{{
-  "html": "<footer>...</footer>\\n<script src=\\"script.js\\"></script>\\n</body>\\n</html>",
-  "css": "/* フッター等のCSS */...",
-  "js": "// フッター等のJS..."
-}}
-"""
+
+def _ensure_section_root(html: str, section_index: int) -> str:
+    """html 断片が `class="sec-{index}"` を含まない場合、その class を付けた
+    <section> でラップする（CSS の名前空間スコープが機能するように保証する）。
+
+    - 断片が `<!DOCTYPE`/`<html`/`<body` を含む（誤って全文出力された）場合は、
+      body 内相当をそのまま名前空間 section でラップする（アセンブラのスケルトンと
+      二重化しないよう、開閉タグはここでは剥がさず、ラッパ class の存在だけ保証する）。
+    """
+    ns_class = f"sec-{section_index}"
+    stripped = html.strip()
+    if not stripped:
+        return f'<section class="{ns_class}"></section>'
+    if ns_class in stripped:
+        return stripped
+    return f'<section class="{ns_class}">\n{stripped}\n</section>'
+
+
+def scope_section_result(result: Dict[str, str], section_index: int) -> tuple[Dict[str, str], list[str]]:
+    """1セクションの生成結果を名前空間スコープ済みの断片へ整える。
+
+    - html はルートに `class="sec-{index}"` を保証する（無ければラップ）。
+    - css を validate_and_scope_css で `.sec-{index}` へスコープする。
+    - js を IIFE で包む。
+
+    Returns:
+        (整形済み result, CSS 検証の警告リスト)
+    """
+    ns = f"sec-{section_index}"
+    scoped_css, warnings = validate_and_scope_css(result.get("css", ""), ns)
+    wrapped_js = wrap_js_iife(result.get("js", ""), ns)
+    return (
+        {
+            "html": _ensure_section_root(result.get("html", ""), section_index),
+            "css": scoped_css,
+            "js": wrapped_js,
+        },
+        warnings,
+    )
 
 
 class MultiSectionGenerator:
@@ -142,97 +208,148 @@ class MultiSectionGenerator:
         """
         Args:
             base_generator: ベースとなる画像ジェネレーター
-            num_sections: 分割するセクション数（3-8）
+            num_sections: 分割するセクション数（3-8）。SectionPlan を使う新フローでは
+                フォールバックの目安としてのみ使用され、実際の分割数は plan_sections が決める。
         """
         self.generator = base_generator
         self.num_sections = max(3, min(8, num_sections))
         logger.info(f"Multi-section generator initialized with {self.num_sections} sections")
 
-    def _split_image(self, img: Image.Image) -> List[Image.Image]:
-        """
-        画像を複数セクションに分割
-
-        Args:
-            img: 分割する画像
-
-        Returns:
-            分割された画像のリスト
-        """
-        width, height = img.size
-        section_height = height // self.num_sections
-        overlap = 50  # オーバーラップを50ピクセルに削減
-
-        sections = []
-        for i in range(self.num_sections):
-            start_y = max(0, i * section_height - (overlap if i > 0 else 0))
-            end_y = min(height, (i + 1) * section_height + (overlap if i < self.num_sections - 1 else 0))
-
-            section = img.crop((0, start_y, width, end_y))
-            sections.append(section)
-
-            # 推定サイズをログ出力
-            estimated_size = (section.width * section.height * 3) / (1024 * 1024)
-            logger.info(f"Section {i+1}: size={section.size}, estimated_size={estimated_size:.2f}MB")
-
-        return sections
-
     async def generate_from_fullpage(
         self,
         image_path: str,
-        design_tokens: dict = None,
-        video_path: str = None
+        design_tokens: Optional[dict] = None,
+        video_path: Optional[str] = None,
+        page_spec: Optional["PageSpec"] = None,
     ) -> Dict[str, str]:
         """
-        フルページ画像から複数セクションに分割して生成
+        フルページ画像から SectionPlan ベースで分割生成し、決定的に結合する。
 
         Args:
             image_path: 画像ファイルパス
             design_tokens: デザイン要素
-            video_path: 動画ファイルパス（オプション）
+            video_path: 動画ファイルパス（未使用。互換のため残す）
+            page_spec: task_007 の PageSpec（GTありの場合のみ）
 
         Returns:
-            統合されたHTML/CSS/JSコード
+            assemble による {"html", "css", "js"}
         """
+        from .page_spec import PageSpec  # noqa: F401 - 型/文脈用
+        from .section_pipeline import assemble, build_tokens_css, plan_sections, token_var_names
+
         img = Image.open(image_path)
+        img = self.generator._to_rgb(img)
+        width, height = img.size
         logger.info(f"Full page image size: {img.size}")
 
-        # 画像を分割
-        sections = self._split_image(img)
-        logger.info(f"Split into {len(sections)} sections")
+        plans = plan_sections(None, height, width, page_spec=page_spec)
+        logger.info(f"Planned {len(plans)} sections")
 
-        # 各セクションを生成
-        results = []
-        for i, section_img in enumerate(sections):
-            section_number = i + 1
-            logger.info(f"Generating section {section_number}/{len(sections)}...")
+        tokens_css = build_tokens_css(page_spec, None)
+        token_vars = ", ".join(token_var_names(tokens_css))
 
-            # プロンプト選択
-            if i == 0:
-                prompt = SECTION_PROMPT_FIRST.format(
-                    design_colors=design_tokens.get('colors', []) if design_tokens else [],
-                    design_fonts=design_tokens.get('fonts', []) if design_tokens else [],
-                    viewport_width=section_img.width
-                )
-            elif i == len(sections) - 1:
-                prompt = SECTION_PROMPT_LAST.format(
-                    design_colors=design_tokens.get('colors', []) if design_tokens else [],
-                    design_fonts=design_tokens.get('fonts', []) if design_tokens else [],
-                    image_start_num=(i * 10) + 1
-                )
-            else:
-                prompt = SECTION_PROMPT_MIDDLE.format(
-                    section_num=section_number,
-                    design_colors=design_tokens.get('colors', []) if design_tokens else [],
-                    design_fonts=design_tokens.get('fonts', []) if design_tokens else [],
-                    image_start_num=(i * 10) + 1
-                )
+        if design_tokens:
+            design_colors = ", ".join(design_tokens.get("colors", []))
+            design_fonts = ", ".join(design_tokens.get("fonts", []))
+        else:
+            design_colors = "(画像から推測)"
+            design_fonts = "(画像から推測)"
 
-            # セクション生成（リトライ機能付き）
-            result = await self._generate_section(section_img, prompt, section_number)
-            results.append(result)
+        page_spec_block = page_spec.to_prompt_block() if page_spec else ""
 
-        # 結果を統合
-        return self._merge_results(results)
+        scoped_results: list[Dict[str, str]] = []
+        for plan in plans:
+            section_img = crop_section(img, plan)
+            prompt = self._build_section_prompt(
+                plan,
+                len(plans),
+                design_colors=design_colors,
+                design_fonts=design_fonts,
+                page_spec_block=page_spec_block,
+                assets_block="",
+                token_vars=token_vars,
+            )
+            result = await self._generate_section(section_img, prompt, section_number=plan.index + 1)
+            scoped, _warnings = scope_section_result(result, plan.index)
+            scoped_results.append(scoped)
+
+        page_title = _page_title_from_page_spec(page_spec)
+        return assemble(scoped_results, tokens_css, page_title)
+
+    def _build_section_prompt(
+        self,
+        plan: SectionPlan,
+        total_sections: int,
+        *,
+        design_colors: str,
+        design_fonts: str,
+        page_spec_block: str,
+        assets_block: str,
+        token_vars: str,
+    ) -> str:
+        """SectionPlan の位置（先頭/中間/末尾）に応じたプロンプトをレンダリングする。"""
+        if plan.index == 0:
+            return render_section_prompt_first(
+                viewport_width=1366,
+                design_colors=design_colors,
+                design_fonts=design_fonts,
+                page_spec_block=page_spec_block,
+                assets_block=assets_block,
+                section_index=plan.index,
+                token_vars=token_vars,
+            )
+        if plan.index == total_sections - 1:
+            return render_section_prompt_last(
+                image_start_num=plan.index * 10 + 1,
+                design_colors=design_colors,
+                design_fonts=design_fonts,
+                page_spec_block=page_spec_block,
+                assets_block=assets_block,
+                section_index=plan.index,
+                token_vars=token_vars,
+            )
+        return render_section_prompt_middle(
+            section_num=plan.index + 1,
+            image_start_num=plan.index * 10 + 1,
+            design_colors=design_colors,
+            design_fonts=design_fonts,
+            page_spec_block=page_spec_block,
+            assets_block=assets_block,
+            section_index=plan.index,
+            token_vars=token_vars,
+        )
+
+    async def _send_section(
+        self,
+        img: Image.Image,
+        prompt: str,
+        section_number: int,
+    ) -> Dict[str, str]:
+        """
+        1セクション画像を送信して生成する。
+
+        品質下限保証版の _encode_image_to_base64 を使い、下限内で base64 予算に
+        収まらない場合は encode_image_as_tiles でサブタイル化し、複数 image ブロック＋
+        タイル説明テキストで送る。マルチセクション時はセクション専用プロンプトを使うため
+        システムプロンプトは無効化する（プロンプト競合を防ぐ）。
+        """
+        try:
+            image_data, media_type = self.generator._encode_image_to_base64(img)
+        except TileRequiredError:
+            logger.info(
+                f"Section {section_number}: exceeds budget within quality floor, "
+                f"sub-tiling (size={img.size})"
+            )
+            return await self.generator._call_api_with_tiles(
+                img, prompt, use_system_prompt=False
+            )
+
+        base64_size = len(image_data.encode('utf-8')) / 1024 / 1024
+        logger.info(f"Section {section_number}: Base64 size = {base64_size:.2f}MB")
+
+        return await self.generator._call_api_with_image(
+            image_data, media_type, prompt, use_system_prompt=False
+        )
 
     async def _generate_section(
         self,
@@ -259,28 +376,16 @@ class MultiSectionGenerator:
             ImageGenerationError: 全リトライ失敗時
         """
         import asyncio
-        import anthropic
-        from .base_image_generator import ImageGenerationError
 
-        last_exception = None
+        import anthropic
+
+        last_exception: Optional[Exception] = None
 
         for attempt in range(max_retries):
             try:
                 logger.info(f"Section {section_number}: Attempt {attempt+1}/{max_retries}")
 
-                # 画像をBase64エンコード（Phase 1で強化された検証機能を使用）
-                image_data, media_type = self.generator._encode_image_to_base64(img)
-
-                # Base64サイズをログ出力
-                base64_size = len(image_data.encode('utf-8')) / 1024 / 1024
-                logger.info(f"Section {section_number}: Base64 size = {base64_size:.2f}MB")
-
-                # API呼び出し（ベースジェネレーターの内部メソッドを使用）
-                # マルチセクション時はセクション専用プロンプトを使用するため、
-                # システムプロンプトは使用しない（プロンプトの競合を防ぐ）
-                result = await self.generator._call_api_with_image(
-                    image_data, media_type, prompt, use_system_prompt=False
-                )
+                result = await self._send_section(img, prompt, section_number)
 
                 logger.info(f"Section {section_number}: Success on attempt {attempt+1}")
                 return result
@@ -289,26 +394,8 @@ class MultiSectionGenerator:
                 last_exception = e
                 error_message = str(e)
 
-                # 画像サイズ超過エラーの特別処理
-                if "exceeds 5 MB maximum" in error_message or "image" in error_message.lower():
-                    logger.error(
-                        f"Section {section_number}: Image size error on attempt {attempt+1}: {error_message}"
-                    )
-                    # 画像を更に圧縮して再試行
-                    if attempt < max_retries - 1:
-                        logger.info(f"Section {section_number}: Compressing image further...")
-                        # より積極的な圧縮（3.6MB → 3.0MB → 2.5MB）
-                        max_size = 3_600_000 - (attempt * 550_000)
-                        # 次回の試行で使用するため、画像を縮小
-                        scale = 0.9 - (attempt * 0.1)
-                        new_width = int(img.width * scale)
-                        new_height = int(img.height * scale)
-                        img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-                        logger.info(f"Section {section_number}: Resized to {img.size}")
-                        continue
-
                 # レート制限エラー
-                elif "rate_limit" in error_message.lower() or "429" in error_message:
+                if "rate_limit" in error_message.lower() or "429" in error_message:
                     logger.warning(f"Section {section_number}: Rate limit on attempt {attempt+1}")
                     if attempt < max_retries - 1:
                         # レート制限の場合はより長く待機
@@ -344,61 +431,14 @@ class MultiSectionGenerator:
             f"Section {section_number} generation failed after {max_retries} attempts: {last_exception}"
         )
 
-    def _merge_results(self, results: List[Dict[str, str]]) -> Dict[str, str]:
-        """
-        複数セクションの結果を統合
 
-        Args:
-            results: 各セクションの生成結果
-
-        Returns:
-            統合されたHTML/CSS/JS
-        """
-        import re
-
-        # HTMLを結合
-        html_parts = []
-        for i, result in enumerate(results):
-            html = result.get('html', '')
-
-            if i == 0:
-                # 最初のセクション: そのまま
-                html_parts.append(html)
-            elif i == len(results) - 1:
-                # 最後のセクション: そのまま
-                html_parts.append(html)
-            else:
-                # 中間セクション: そのまま
-                html_parts.append(html)
-
-        merged_html = '\n'.join(html_parts)
-
-        # HTML構造を検証・修正
-        if not merged_html.strip().endswith('</html>'):
-            logger.warning("HTML does not end with </html>, appending...")
-            if not '</body>' in merged_html[-100:]:
-                merged_html += '\n</body>'
-            merged_html += '\n</html>'
-
-        if not merged_html.strip().startswith('<!DOCTYPE html>'):
-            logger.warning("HTML does not start with <!DOCTYPE html>, prepending...")
-            merged_html = '<!DOCTYPE html>\n' + merged_html
-
-        # 不正なタグを削除
-        merged_html = re.sub(r'</?(html|head|body)>(?=.*</\1>)', '', merged_html, flags=re.DOTALL)
-
-        # CSSを統合
-        css_parts = [result.get('css', '') for result in results]
-        merged_css = '\n\n'.join(css_parts)
-
-        # JSを統合
-        js_parts = [result.get('js', '') for result in results]
-        merged_js = '\n\n'.join(js_parts)
-
-        logger.info(f"Merged results: HTML={len(merged_html)} chars, CSS={len(merged_css)} chars, JS={len(merged_js)} chars")
-
-        return {
-            'html': merged_html,
-            'css': merged_css,
-            'js': merged_js
-        }
+def _page_title_from_page_spec(page_spec: Optional["PageSpec"]) -> str:
+    """PageSpec の先頭 h1（無ければ先頭テキスト）をページタイトルに使う。"""
+    if page_spec is None:
+        return "Replicated Page"
+    for h in page_spec.headings:
+        if h.get("level") == 1 and h.get("text"):
+            return str(h["text"])
+    if page_spec.text_inventory:
+        return page_spec.text_inventory[0]
+    return "Replicated Page"

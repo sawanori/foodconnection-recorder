@@ -1,0 +1,2524 @@
+{
+  "generated_at": "2026-07-13T01:23:39.040798+00:00",
+  "case_count": 8,
+  "success_count": 8,
+  "results": [
+    {
+      "name": "case_01_kashiwa_chuka",
+      "generation": {
+        "name": "case_01_kashiwa_chuka",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [2, 4, 5, 6]",
+        "elapsed_sec": 644.3,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "520149c8-3ed1-431f-9833-6b583107a8e8",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_01_kashiwa_chuka"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_01_kashiwa_chuka",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_01_kashiwa_chuka",
+      "metrics_json": {
+        "cfs": 79.09,
+        "final": {
+          "cfs": 79.09,
+          "visual_overall": 73.39,
+          "visual_sections": [
+            92.84,
+            91.78,
+            78.36,
+            87.24,
+            67.63,
+            75.57,
+            78.73
+          ],
+          "text_f1": 91.87,
+          "asset_coverage": 75.0,
+          "height_ratio": 0.8979,
+          "details": {
+            "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_01_kashiwa_chuka",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+            "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 7904
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 8803
+            },
+            "section_mean": 81.74,
+            "mask_regions_applied": 12
+          },
+          "text_f1_inventory": 90.55
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 79.09,
+              "visual_overall": 73.39,
+              "visual_sections": [
+                92.84,
+                91.78,
+                78.36,
+                87.24,
+                67.63,
+                75.57,
+                78.73
+              ],
+              "text_f1": 91.87,
+              "asset_coverage": 75.0,
+              "height_ratio": 0.8979,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_01_kashiwa_chuka",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+                "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 7904
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 8803
+                },
+                "section_mean": 81.74,
+                "mask_regions_applied": 12
+              },
+              "text_f1_inventory": 90.55
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 4,
+            "patches_submitted": 0,
+            "patches_applied": 0,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": null,
+            "reason": "patch request failed: Claude tool-use API error: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}, 'request_id': 'req_011CcwJ4CLrWjeTi2bNXszub'}"
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 38392,
+          "output_tokens": 14088,
+          "cache_creation_input_tokens": 15774,
+          "cache_read_input_tokens": 0,
+          "call_count": 7
+        },
+        "estimated_cost_usd": 0.6427475
+      },
+      "final_eval": {
+        "cfs": 75.57,
+        "visual_overall": 67.52,
+        "visual_sections": [
+          87.78,
+          74.23,
+          62.72,
+          67.1,
+          79.44,
+          79.96
+        ],
+        "text_f1": 91.87,
+        "asset_coverage": 75.0,
+        "height_ratio": 0.8979,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_01_kashiwa_chuka",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+          "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 7904
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 8803
+          },
+          "section_mean": 75.2,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": 90.55
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 61.8,
+        "visual_overall": 56.51,
+        "visual_sections": [
+          82.71,
+          55.83,
+          53.86,
+          74.45,
+          66.74,
+          49.97
+        ],
+        "text_f1": 92.97,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.884,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_01_kashiwa_chuka",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+          "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 7782
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 8803
+          },
+          "section_mean": 63.93,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": 91.62
+      },
+      "success": true
+    },
+    {
+      "name": "case_02_kumamoto_gyutan",
+      "generation": {
+        "name": "case_02_kumamoto_gyutan",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [1, 3, 5, 6, 7]",
+        "elapsed_sec": 756.8,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "8636b9f7-a149-4b69-a004-10709c600287",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_02_kumamoto_gyutan"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_02_kumamoto_gyutan",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_02_kumamoto_gyutan",
+      "metrics_json": {
+        "cfs": 69.55,
+        "final": {
+          "cfs": 69.55,
+          "visual_overall": 64.7,
+          "visual_sections": [
+            90.63,
+            75.76,
+            97.64,
+            78.11,
+            88.8,
+            83.89,
+            65.28,
+            37.92
+          ],
+          "text_f1": 79.35,
+          "asset_coverage": 69.23,
+          "height_ratio": 0.8375,
+          "details": {
+            "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_86ah2rld",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+            "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 8476
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 10120
+            },
+            "section_mean": 77.25,
+            "mask_regions_applied": 12
+          },
+          "text_f1_inventory": 78.24
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 68.77,
+              "visual_overall": 63.41,
+              "visual_sections": [
+                90.63,
+                75.76,
+                97.64,
+                78.11,
+                88.8,
+                83.89,
+                65.28,
+                38.18
+              ],
+              "text_f1": 79.35,
+              "asset_coverage": 69.23,
+              "height_ratio": 0.8205,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_02_kumamoto_gyutan",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+                "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 8303
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10120
+                },
+                "section_mean": 77.29,
+                "mask_regions_applied": 12
+              },
+              "text_f1_inventory": 78.24
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 7,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": true,
+            "eval": {
+              "cfs": 69.55,
+              "visual_overall": 64.7,
+              "visual_sections": [
+                90.63,
+                75.76,
+                97.64,
+                78.11,
+                88.8,
+                83.89,
+                65.28,
+                37.92
+              ],
+              "text_f1": 79.35,
+              "asset_coverage": 69.23,
+              "height_ratio": 0.8375,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_86ah2rld",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+                "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 8476
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10120
+                },
+                "section_mean": 77.25,
+                "mask_regions_applied": 12
+              },
+              "text_f1_inventory": 78.24
+            },
+            "reason": "adopted: cfs +0.78 (>= margin 0.5) and all sections within 2.0pt of initial floor",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標ではGoogle Mapボタン周辺の余白が広く、ボタンが縦方向中央付近に配置されているため、上下パディングを増やして垂直位置を目標に合わせる",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のボタンはより横長で文字間隔が広く、'Google Mapを見る'と＋の間隔も広いため、min-width・gap・letter-spacingを拡大して外観を合わせる",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 7,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 68.8,
+              "visual_overall": 63.46,
+              "visual_sections": [
+                90.63,
+                75.76,
+                97.64,
+                78.11,
+                88.8,
+                83.89,
+                65.28,
+                38.39
+              ],
+              "text_f1": 79.35,
+              "asset_coverage": 69.23,
+              "height_ratio": 0.8208,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_qx7z6g4r",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+                "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 8307
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10120
+                },
+                "section_mean": 77.31,
+                "mask_regions_applied": 12
+              },
+              "text_f1_inventory": 78.24
+            },
+            "reason": "rejected by ratchet (best_cfs=69.55, cand_cfs=68.8, margin=0.5, tolerance=2.0, initial_sections=[90.63, 75.76, 97.64, 78.11, 88.8, 83.89, 65.28, 38.18], cand_sections=[90.63, 75.76, 97.64, 78.11, 88.8, 83.89, 65.28, 38.39])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標ではGoogle Mapボタン周辺の上下余白が現状より小さく、ボタンが中央付近に来ている。padding縮小で位置を近づける。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のボタンはより幅広で文字間隔も広い。サイズ調整で目標に近づける。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 7,
+            "patches_submitted": 1,
+            "patches_applied": 1,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 68.72,
+              "visual_overall": 63.32,
+              "visual_sections": [
+                90.63,
+                75.76,
+                97.64,
+                78.11,
+                88.8,
+                83.89,
+                65.28,
+                38.57
+              ],
+              "text_f1": 79.35,
+              "asset_coverage": 69.23,
+              "height_ratio": 0.8188,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_xwlpx6ix",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+                "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 8286
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10120
+                },
+                "section_mean": 77.34,
+                "mask_regions_applied": 12
+              },
+              "text_f1_inventory": 78.24
+            },
+            "reason": "rejected by ratchet (best_cfs=69.55, cand_cfs=68.72, margin=0.5, tolerance=2.0, initial_sections=[90.63, 75.76, 97.64, 78.11, 88.8, 83.89, 65.28, 38.18], cand_sections=[90.63, 75.76, 97.64, 78.11, 88.8, 83.89, 65.28, 38.57])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標ではGoogle Mapボタン周辺の上下余白が現状より小さく、ボタンが領域中央付近に位置している。pad dingを縮めて縦位置を目標に合わせる。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 51655,
+          "output_tokens": 12526,
+          "cache_creation_input_tokens": 32134,
+          "cache_read_input_tokens": 7357,
+          "call_count": 11
+        },
+        "estimated_cost_usd": 0.7759410000000001
+      },
+      "final_eval": {
+        "cfs": 66.73,
+        "visual_overall": 60.0,
+        "visual_sections": [
+          83.3,
+          76.56,
+          81.84,
+          66.48,
+          34.86,
+          86.81
+        ],
+        "text_f1": 79.35,
+        "asset_coverage": 69.23,
+        "height_ratio": 0.8375,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_02_kumamoto_gyutan",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+          "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 8476
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 10120
+          },
+          "section_mean": 71.64,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": 78.24
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 55.17,
+        "visual_overall": 48.25,
+        "visual_sections": [
+          59.14,
+          72.6,
+          86.62,
+          58.64,
+          42.67,
+          24.29
+        ],
+        "text_f1": 87.39,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.8417,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_02_kumamoto_gyutan",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+          "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 8518
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 10120
+          },
+          "section_mean": 57.33,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": 86.26
+      },
+      "success": true
+    },
+    {
+      "name": "case_03_kitasenju_izakaya",
+      "generation": {
+        "name": "case_03_kitasenju_izakaya",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [6, 7]",
+        "elapsed_sec": 883.6,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "4701677a-6f7c-4e3a-9a29-c874c3482d17",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_03_kitasenju_izakaya"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_03_kitasenju_izakaya",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_03_kitasenju_izakaya",
+      "metrics_json": {
+        "cfs": 76.77,
+        "final": {
+          "cfs": 76.77,
+          "visual_overall": 74.19,
+          "visual_sections": [
+            96.09,
+            85.71,
+            90.58,
+            87.91,
+            88.62,
+            89.0,
+            76.62,
+            60.88
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.8788,
+          "details": {
+            "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_03_kitasenju_izakaya",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 8745
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 9951
+            },
+            "section_mean": 84.43,
+            "mask_regions_applied": 15
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 76.77,
+              "visual_overall": 74.19,
+              "visual_sections": [
+                96.09,
+                85.71,
+                90.58,
+                87.91,
+                88.62,
+                89.0,
+                76.62,
+                60.88
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.8788,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_03_kitasenju_izakaya",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 8745
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 9951
+                },
+                "section_mean": 84.43,
+                "mask_regions_applied": 15
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 7,
+            "patches_submitted": 0,
+            "patches_applied": 0,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": null,
+            "reason": "patch request failed: Claude tool-use API error: Error code: 400 - {'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'messages.0.content.0.image.source.base64: image exceeds 10 MB maximum: 11574404 bytes > 10485760 bytes'}, 'request_id': 'req_011Ccy6TRk1XVKEi33iBXnQ3'}"
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 9202,
+          "output_tokens": 13378,
+          "cache_creation_input_tokens": 13566,
+          "cache_read_input_tokens": 0,
+          "call_count": 8
+        },
+        "estimated_cost_usd": 0.4652475
+      },
+      "final_eval": {
+        "cfs": 64.63,
+        "visual_overall": 60.7,
+        "visual_sections": [
+          82.38,
+          79.45,
+          70.83,
+          55.82,
+          66.88,
+          59.09
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.8788,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_03_kitasenju_izakaya",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 8745
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 9951
+          },
+          "section_mean": 69.07,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 62.7,
+        "visual_overall": 69.67,
+        "visual_sections": [
+          74.05,
+          77.12,
+          74.79,
+          74.97,
+          77.8,
+          60.62
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.9514,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_03_kitasenju_izakaya",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 10459
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 9951
+          },
+          "section_mean": 73.23,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    },
+    {
+      "name": "case_04_osaka_lepetitmouton",
+      "generation": {
+        "name": "case_04_osaka_lepetitmouton",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [6, 7]",
+        "elapsed_sec": 733.4,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "b6b168f5-5bbf-4182-843d-7b23fb6c91e6",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_04_osaka_lepetitmouton"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_04_osaka_lepetitmouton",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_04_osaka_lepetitmouton",
+      "metrics_json": {
+        "cfs": 84.1,
+        "final": {
+          "cfs": 84.1,
+          "visual_overall": 82.33,
+          "visual_sections": [
+            91.26,
+            88.92,
+            91.66,
+            87.68,
+            87.79,
+            85.52,
+            83.73,
+            75.12
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.9523,
+          "details": {
+            "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_ow9di98x",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 7461
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 7835
+            },
+            "section_mean": 86.46,
+            "mask_regions_applied": 6
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 83.45,
+              "visual_overall": 81.61,
+              "visual_sections": [
+                91.26,
+                88.92,
+                91.66,
+                87.68,
+                87.79,
+                85.52,
+                83.73,
+                74.73
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9445,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_04_osaka_lepetitmouton",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 7400
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 7835
+                },
+                "section_mean": 86.41,
+                "mask_regions_applied": 6
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 7,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": true,
+            "eval": {
+              "cfs": 84.1,
+              "visual_overall": 82.33,
+              "visual_sections": [
+                91.26,
+                88.92,
+                91.66,
+                87.68,
+                87.79,
+                85.52,
+                83.73,
+                75.12
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9523,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_ow9di98x",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 7461
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 7835
+                },
+                "section_mean": 86.46,
+                "mask_regions_applied": 6
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "adopted: cfs +0.65 (>= margin 0.5) and all sections within 2.0pt of initial floor",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では住所行の上にも区切り線があり、詳細テーブルが上下線で囲まれている",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標ではラベル列がやや広く、ddとの間隔が広い",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標ではGoogle mapボタンが詳細情報から大きく下に離れて配置されている",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 7,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 83.98,
+              "visual_overall": 82.2,
+              "visual_sections": [
+                91.26,
+                88.92,
+                91.66,
+                87.68,
+                87.79,
+                85.52,
+                83.73,
+                75.17
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9506,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_91p557nm",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 7448
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 7835
+                },
+                "section_mean": 86.47,
+                "mask_regions_applied": 6
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=84.1, cand_cfs=83.98, margin=0.5, tolerance=2.0, initial_sections=[91.26, 88.92, 91.66, 87.68, 87.79, 85.52, 83.73, 74.73], cand_sections=[91.26, 88.92, 91.66, 87.68, 87.79, 85.52, 83.73, 75.17])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標のタイトルは細めのセリフ体で、現状より太く大きすぎるため調整",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のフッターロゴは太字ではなく通常ウェイトのセリフ体",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 7,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 84.47,
+              "visual_overall": 82.74,
+              "visual_sections": [
+                91.26,
+                88.92,
+                91.66,
+                87.68,
+                87.79,
+                85.52,
+                83.73,
+                74.84
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9574,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_51zxhtnt",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 7501
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 7835
+                },
+                "section_mean": 86.43,
+                "mask_regions_applied": 6
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=84.1, cand_cfs=84.47, margin=0.5, tolerance=2.0, initial_sections=[91.26, 88.92, 91.66, 87.68, 87.79, 85.52, 83.73, 74.73], cand_sections=[91.26, 88.92, 91.66, 87.68, 87.79, 85.52, 83.73, 74.84])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標のタイトルは太すぎず、Times標準ウェイトに近い。font-weightを400に。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のフッターロゴは細めのセリフ。太字を解除。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では画像の高さがやや大きい。高さを調整。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 23903,
+          "output_tokens": 14051,
+          "cache_creation_input_tokens": 25681,
+          "cache_read_input_tokens": 6871,
+          "call_count": 11
+        },
+        "estimated_cost_usd": 0.63473175
+      },
+      "final_eval": {
+        "cfs": 79.54,
+        "visual_overall": 77.27,
+        "visual_sections": [
+          87.56,
+          86.25,
+          82.87,
+          61.71,
+          75.72,
+          92.77
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.9523,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_04_osaka_lepetitmouton",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 7461
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 7835
+          },
+          "section_mean": 81.15,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 45.41,
+        "visual_overall": 50.46,
+        "visual_sections": [
+          83.68,
+          81.12,
+          84.37,
+          50.66,
+          77.14,
+          0.0
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.8032,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_04_osaka_lepetitmouton",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 6293
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 7835
+          },
+          "section_mean": 62.83,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    },
+    {
+      "name": "case_05_ebisu_sushi",
+      "generation": {
+        "name": "case_05_ebisu_sushi",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [5, 6]",
+        "elapsed_sec": 708.1,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "16edd80f-e20c-45a6-8544-f96f10f601c2",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_05_ebisu_sushi"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_05_ebisu_sushi",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_05_ebisu_sushi",
+      "metrics_json": {
+        "cfs": 90.43,
+        "final": {
+          "cfs": 90.43,
+          "visual_overall": 89.37,
+          "visual_sections": [
+            100.0,
+            89.95,
+            85.11,
+            98.29,
+            93.31,
+            84.35,
+            84.93,
+            85.65
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.9909,
+          "details": {
+            "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_8slm4zfj",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 10502
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 10406
+            },
+            "section_mean": 90.2,
+            "mask_regions_applied": 9
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 88.31,
+              "visual_overall": 87.01,
+              "visual_sections": [
+                100.0,
+                89.95,
+                85.11,
+                98.29,
+                93.31,
+                84.35,
+                84.94,
+                81.62
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9701,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_05_ebisu_sushi",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 10727
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10406
+                },
+                "section_mean": 89.7,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 7,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 87.95,
+              "visual_overall": 86.61,
+              "visual_sections": [
+                100.0,
+                89.95,
+                85.11,
+                98.29,
+                93.31,
+                84.35,
+                84.94,
+                80.94
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9665,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_qug_4tlk",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 10767
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10406
+                },
+                "section_mean": 89.61,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=88.31, cand_cfs=87.95, margin=0.5, tolerance=2.0, initial_sections=[100.0, 89.95, 85.11, 98.29, 93.31, 84.35, 84.94, 81.62], cand_sections=[100.0, 89.95, 85.11, 98.29, 93.31, 84.35, 84.94, 80.94])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では左情報ブロックと右のdlの間隔が広く取られているため、gapを広げて配置を近づける",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のdl行間がやや広いため縦余白を増やして揃える",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では項目名(dt)の幅が広く、値(dd)の開始位置がより右にあるため幅を広げる",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 7,
+            "patches_submitted": 4,
+            "patches_applied": 4,
+            "patches_rejected": 0,
+            "adopted": true,
+            "eval": {
+              "cfs": 89.9,
+              "visual_overall": 88.78,
+              "visual_sections": [
+                100.0,
+                89.95,
+                85.11,
+                98.29,
+                93.31,
+                84.35,
+                84.94,
+                84.95
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9852,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_u6t423ce",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 10562
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10406
+                },
+                "section_mean": 90.11,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "adopted: cfs +1.59 (>= margin 0.5) and all sections within 2.0pt of initial floor",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では画像の高さがより低く抑えられているため調整",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "縦書きタイトルの位置を目標に合わせ上方に調整",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "店舗情報の左右間隔と幅を目標に近づける",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "定義リストのラベル幅を目標に合わせる",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 5,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": true,
+            "eval": {
+              "cfs": 90.43,
+              "visual_overall": 89.37,
+              "visual_sections": [
+                100.0,
+                89.95,
+                85.11,
+                98.29,
+                93.31,
+                84.35,
+                84.93,
+                85.65
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9909,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_8slm4zfj",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 10502
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 10406
+                },
+                "section_mean": 90.2,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "adopted: cfs +0.53 (>= margin 0.5) and all sections within 2.0pt of initial floor",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標ではDrinkラベルがより上方に位置し、縦書きテキストも上に寄っている。padding-topを減らして上寄せに合わせる。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標ではDrinkラベルがセクション中央に配置されている。margin-leftの40pxを削除して中央に揃える。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では縦書きテキストがDrinkラベル直下に近く、余白がやや小さい。margin-topを縮小して位置を合わせる。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 20974,
+          "output_tokens": 14757,
+          "cache_creation_input_tokens": 25706,
+          "cache_read_input_tokens": 5767,
+          "call_count": 11
+        },
+        "estimated_cost_usd": 0.6373409999999999
+      },
+      "final_eval": {
+        "cfs": 86.3,
+        "visual_overall": 84.78,
+        "visual_sections": [
+          86.82,
+          90.62,
+          74.34,
+          86.13,
+          81.64,
+          93.82
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.9909,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_05_ebisu_sushi",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 10502
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 10406
+          },
+          "section_mean": 85.56,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 42.39,
+        "visual_overall": 47.1,
+        "visual_sections": [
+          78.11,
+          88.89,
+          80.7,
+          64.14,
+          34.55,
+          0.0
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.8158,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_05_ebisu_sushi",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 8489
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 10406
+          },
+          "section_mean": 57.73,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    },
+    {
+      "name": "case_06_toyoshimake",
+      "generation": {
+        "name": "case_06_toyoshimake",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [0, 2, 3, 4, 5, 6, 7]",
+        "elapsed_sec": 697.1,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "f1e1a369-221e-4b3b-b8c3-5e7dc70fec0f",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_06_toyoshimake"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_06_toyoshimake",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_06_toyoshimake",
+      "metrics_json": {
+        "cfs": 66.72,
+        "final": {
+          "cfs": 66.72,
+          "visual_overall": 63.02,
+          "visual_sections": [
+            75.65,
+            86.96,
+            77.06,
+            81.3,
+            78.82,
+            60.18,
+            57.81,
+            60.64
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.8716,
+          "details": {
+            "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_06_toyoshimake",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1200,
+              "height": 6361
+            },
+            "target_dimensions": {
+              "width": 1200,
+              "height": 7298
+            },
+            "section_mean": 72.3,
+            "mask_regions_applied": 11
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 66.72,
+              "visual_overall": 63.02,
+              "visual_sections": [
+                75.65,
+                86.96,
+                77.06,
+                81.3,
+                78.82,
+                60.18,
+                57.81,
+                60.64
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.8716,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_06_toyoshimake",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 6361
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 7298
+                },
+                "section_mean": 72.3,
+                "mask_regions_applied": 11
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 6,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 67.15,
+              "visual_overall": 63.5,
+              "visual_sections": [
+                75.65,
+                86.97,
+                77.05,
+                81.29,
+                78.82,
+                60.18,
+                57.83,
+                47.42
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.8987,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_waif94vm",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 6559
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 7298
+                },
+                "section_mean": 70.65,
+                "mask_regions_applied": 11
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=66.72, cand_cfs=67.15, margin=0.5, tolerance=2.0, initial_sections=[75.65, 86.96, 77.06, 81.3, 78.82, 60.18, 57.81, 60.64], cand_sections=[75.65, 86.97, 77.05, 81.29, 78.82, 60.18, 57.83, 47.42])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では肉画像が縦に大きく（正方形に近い高さ）暗い赤茶グラデーションになっているため高さと配色を調整",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では上部にゆとりがあり見出しが上にくるため上パディングを追加",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のテキスト間隔に合わせ本文下の余白を縮小",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 6,
+            "patches_submitted": 4,
+            "patches_applied": 4,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 67.7,
+              "visual_overall": 64.11,
+              "visual_sections": [
+                75.65,
+                86.97,
+                77.05,
+                81.29,
+                78.81,
+                60.18,
+                57.83,
+                45.33
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9108,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_z_1djy3k",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 6647
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 7298
+                },
+                "section_mean": 70.39,
+                "mask_regions_applied": 11
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=66.72, cand_cfs=67.7, margin=0.5, tolerance=2.0, initial_sections=[75.65, 86.96, 77.06, 81.3, 78.82, 60.18, 57.81, 60.64], cand_sections=[75.65, 86.97, 77.05, 81.29, 78.81, 60.18, 57.83, 45.33])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では宮崎牛の画像が縦に大きく（正方形に近い高さ）、暗いブラウンのグラデーション。現状は横長で明るすぎるため高さと配色を調整。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では見出しとブロックに上部余白があるため上パディングを追加。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標には『宮崎牛の美味しさ。』の大きな見出しが存在するためタイトルスタイルを追加。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "html",
+                "reason": "目標には見出しと最初の説明段落が表示されているため追加。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 6,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 67.25,
+              "visual_overall": 63.61,
+              "visual_sections": [
+                75.65,
+                86.95,
+                77.06,
+                81.3,
+                78.82,
+                60.18,
+                57.8,
+                46.99
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9011,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_5gbm0pq8",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 6576
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 7298
+                },
+                "section_mean": 70.59,
+                "mask_regions_applied": 11
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=66.72, cand_cfs=67.25, margin=0.5, tolerance=2.0, initial_sections=[75.65, 86.96, 77.06, 81.3, 78.82, 60.18, 57.81, 60.64], cand_sections=[75.65, 86.95, 77.06, 81.3, 78.82, 60.18, 57.8, 46.99])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標の宮崎牛画像は縦長で暗い茶色のグラデーション。現状は横長で明るすぎるため高さと色調を合わせる",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では上部にゆとりがあり見出しとテキストが縦に並ぶため余白を追加",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標のテキスト側には『宮崎牛の美味しさ。』の大見出しと本文があるため見出しを補う",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 15468,
+          "output_tokens": 14107,
+          "cache_creation_input_tokens": 13588,
+          "cache_read_input_tokens": 3638,
+          "call_count": 11
+        },
+        "estimated_cost_usd": 0.5167590000000001
+      },
+      "final_eval": {
+        "cfs": 66.26,
+        "visual_overall": 62.51,
+        "visual_sections": [
+          73.1,
+          78.33,
+          72.1,
+          64.88,
+          49.67,
+          92.22
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.8716,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_06_toyoshimake",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1200,
+            "height": 6361
+          },
+          "target_dimensions": {
+            "width": 1200,
+            "height": 7298
+          },
+          "section_mean": 71.72,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 55.18,
+        "visual_overall": 61.31,
+        "visual_sections": [
+          70.43,
+          74.92,
+          71.54,
+          65.09,
+          48.18,
+          56.56
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.9513,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_06_toyoshimake",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1200,
+            "height": 7672
+          },
+          "target_dimensions": {
+            "width": 1200,
+            "height": 7298
+          },
+          "section_mean": 64.45,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    },
+    {
+      "name": "case_07_citizen_kizashi",
+      "generation": {
+        "name": "case_07_citizen_kizashi",
+        "success": true,
+        "status": "completed_with_warnings",
+        "error": null,
+        "warnings": "検証で閾値未達のセクションがあります（3周終了）: [1, 6, 7]",
+        "elapsed_sec": 667.6,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "5bff2680-cb19-44f3-b49c-0a7b1458b59b",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_07_citizen_kizashi"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_07_citizen_kizashi",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_07_citizen_kizashi",
+      "metrics_json": {
+        "cfs": 54.26,
+        "final": {
+          "cfs": 54.26,
+          "visual_overall": 49.18,
+          "visual_sections": [
+            94.1,
+            73.68,
+            93.82,
+            97.0,
+            97.57,
+            94.13,
+            75.8,
+            84.44
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.5537,
+          "details": {
+            "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_07_citizen_kizashi",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1366,
+              "height": 4616
+            },
+            "target_dimensions": {
+              "width": 1366,
+              "height": 8336
+            },
+            "section_mean": 88.82,
+            "mask_regions_applied": 21
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 54.26,
+              "visual_overall": 49.18,
+              "visual_sections": [
+                94.1,
+                73.68,
+                93.82,
+                97.0,
+                97.57,
+                94.13,
+                75.8,
+                84.44
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.5537,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_07_citizen_kizashi",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 4616
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 8336
+                },
+                "section_mean": 88.82,
+                "mask_regions_applied": 21
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 1,
+            "patches_submitted": 1,
+            "patches_applied": 1,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 54.26,
+              "visual_overall": 49.18,
+              "visual_sections": [
+                94.1,
+                73.68,
+                93.82,
+                97.0,
+                97.57,
+                94.13,
+                75.8,
+                84.44
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.5537,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_5w8p8b0g",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 4616
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 8336
+                },
+                "section_mean": 88.82,
+                "mask_regions_applied": 21
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=54.26, cand_cfs=54.26, margin=0.5, tolerance=2.0, initial_sections=[94.1, 73.68, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44], cand_sections=[94.1, 73.68, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標では英字ロゴが標準フォントで描画されているが劣化検出のため念のため保持",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 1,
+            "patches_submitted": 1,
+            "patches_applied": 1,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 53.15,
+              "visual_overall": 49.18,
+              "visual_sections": [
+                94.1,
+                73.68,
+                93.82,
+                97.0,
+                97.57,
+                94.13,
+                75.8,
+                84.44
+              ],
+              "text_f1": null,
+              "asset_coverage": 88.89,
+              "height_ratio": 0.5537,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_r3nonmh6",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 4616
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 8336
+                },
+                "section_mean": 88.82,
+                "mask_regions_applied": 21
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=54.26, cand_cfs=53.15, margin=0.5, tolerance=2.0, initial_sections=[94.1, 73.68, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44], cand_sections=[94.1, 73.68, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標のヒーローは時計を並べたゴールドの実写背景。現状は単なるグラデーションのため、背景画像を重ねて実物に近づける。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 1,
+            "patches_submitted": 3,
+            "patches_applied": 3,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 54.27,
+              "visual_overall": 49.19,
+              "visual_sections": [
+                94.1,
+                73.86,
+                93.82,
+                97.0,
+                97.57,
+                94.13,
+                75.8,
+                84.44
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.5537,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval__1nwym0w",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1366,
+                  "height": 4616
+                },
+                "target_dimensions": {
+                  "width": 1366,
+                  "height": 8336
+                },
+                "section_mean": 88.84,
+                "mask_regions_applied": 21
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=54.26, cand_cfs=54.27, margin=0.5, tolerance=2.0, initial_sections=[94.1, 73.68, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44], cand_sections=[94.1, 73.86, 93.82, 97.0, 97.57, 94.13, 75.8, 84.44])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標は横方向のゴールドグラデーション（左右が暗く中央が明るい）で、放射状の光の粒子が無いため、水平グラデーションに変更して近づける",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では複数の白い放射光が無く、中央にわずかな明るさがある程度なので光の演出を控えめにする",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標ではタイトルがヒーロー上部から少し下がった位置にあるため上パディングを増やす",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 20464,
+          "output_tokens": 8417,
+          "cache_creation_input_tokens": 9586,
+          "cache_read_input_tokens": 5934,
+          "call_count": 11
+        },
+        "estimated_cost_usd": 0.3756244999999999
+      },
+      "final_eval": {
+        "cfs": 38.6,
+        "visual_overall": 31.78,
+        "visual_sections": [
+          82.71,
+          88.1,
+          79.25,
+          94.24,
+          0.0,
+          0.0
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.5537,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_07_citizen_kizashi",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 4616
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 8336
+          },
+          "section_mean": 57.38,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 44.85,
+        "visual_overall": 49.83,
+        "visual_sections": [
+          64.77,
+          62.62,
+          89.57,
+          90.98,
+          89.02,
+          0.0
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.7531,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_07_citizen_kizashi",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1366,
+            "height": 6278
+          },
+          "target_dimensions": {
+            "width": 1366,
+            "height": 8336
+          },
+          "section_mean": 66.16,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    },
+    {
+      "name": "case_08_nonturn",
+      "generation": {
+        "name": "case_08_nonturn",
+        "success": true,
+        "status": "completed",
+        "error": null,
+        "warnings": null,
+        "elapsed_sec": 678.4,
+        "attempts": 1,
+        "model": "Claude (claude-opus-4-8)",
+        "job_id": "c25f6b2c-3099-4fda-bb9d-477f666c92cd",
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_08_nonturn"
+      },
+      "final_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_08_nonturn",
+      "baseline_generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_08_nonturn",
+      "metrics_json": {
+        "cfs": 82.74,
+        "final": {
+          "cfs": 82.74,
+          "visual_overall": 80.82,
+          "visual_sections": [
+            87.63,
+            88.24,
+            85.8,
+            94.21,
+            89.52,
+            87.75,
+            90.91
+          ],
+          "text_f1": null,
+          "asset_coverage": 100.0,
+          "height_ratio": 0.9066,
+          "details": {
+            "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_08_nonturn",
+            "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+            "source_html_path": null,
+            "viewport_width": 1366,
+            "section_count": 6,
+            "generated_dimensions": {
+              "width": 1200,
+              "height": 5544
+            },
+            "target_dimensions": {
+              "width": 1200,
+              "height": 5026
+            },
+            "section_mean": 89.15,
+            "mask_regions_applied": 9
+          },
+          "text_f1_inventory": null
+        },
+        "iterations": [
+          {
+            "stage": "initial",
+            "eval": {
+              "cfs": 82.74,
+              "visual_overall": 80.82,
+              "visual_sections": [
+                87.63,
+                88.24,
+                85.8,
+                94.21,
+                89.52,
+                87.75,
+                90.91
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9066,
+              "details": {
+                "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_08_nonturn",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 5544
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 5026
+                },
+                "section_mean": 89.15,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            }
+          },
+          {
+            "stage": "verify_1",
+            "target_section": 2,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 81.74,
+              "visual_overall": 79.71,
+              "visual_sections": [
+                87.63,
+                88.24,
+                85.81,
+                88.5,
+                92.19,
+                88.1,
+                90.92
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.898,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_7s3gwz0a",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 5597
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 5026
+                },
+                "section_mean": 88.77,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=82.74, cand_cfs=81.74, margin=0.5, tolerance=2.0, initial_sections=[87.63, 88.24, 85.8, 94.21, 89.52, 87.75, 90.91], cand_sections=[87.63, 88.24, 85.81, 88.5, 92.19, 88.1, 90.92])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標ではセクション背景がグラデーションではなく黒一色。背景色を#000に統一して差異を埋める。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では各statの上に円形のアイコンバッジがある。疑似要素で円を追加してレイアウトを一致させる。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_2",
+            "target_section": 2,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 81.66,
+              "visual_overall": 79.62,
+              "visual_sections": [
+                87.63,
+                88.24,
+                85.81,
+                88.54,
+                92.16,
+                88.15,
+                90.91
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.8969,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_9mla23i2",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 5604
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 5026
+                },
+                "section_mean": 88.78,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=82.74, cand_cfs=81.66, margin=0.5, tolerance=2.0, initial_sections=[87.63, 88.24, 85.8, 94.21, 89.52, 87.75, 90.91], cand_sections=[87.63, 88.24, 85.81, 88.54, 92.16, 88.15, 90.91])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標の背景は青系グラデーションではなく黒一色のため、背景を#000に統一して色差を埋める",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標では各stat上部に円形アイコンがあるため、擬似要素で円形アイコンプレースホルダを追加して構成を近づける",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          },
+          {
+            "stage": "verify_3",
+            "target_section": 2,
+            "patches_submitted": 2,
+            "patches_applied": 2,
+            "patches_rejected": 0,
+            "adopted": false,
+            "eval": {
+              "cfs": 82.37,
+              "visual_overall": 80.41,
+              "visual_sections": [
+                87.63,
+                88.24,
+                85.8,
+                88.52,
+                92.06,
+                87.75,
+                90.91
+              ],
+              "text_f1": null,
+              "asset_coverage": 100.0,
+              "height_ratio": 0.9066,
+              "details": {
+                "generated_dir": "/var/folders/h6/2q0crwpx3zx94d5zxclh_f5c0000gn/T/verify_eval_lvjlw8uc",
+                "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+                "source_html_path": null,
+                "viewport_width": 1366,
+                "section_count": 6,
+                "generated_dimensions": {
+                  "width": 1200,
+                  "height": 5544
+                },
+                "target_dimensions": {
+                  "width": 1200,
+                  "height": 5026
+                },
+                "section_mean": 88.7,
+                "mask_regions_applied": 9
+              },
+              "text_f1_inventory": null
+            },
+            "reason": "rejected by ratchet (best_cfs=82.74, cand_cfs=82.37, margin=0.5, tolerance=2.0, initial_sections=[87.63, 88.24, 85.8, 94.21, 89.52, 87.75, 90.91], cand_sections=[87.63, 88.24, 85.8, 88.52, 92.06, 87.75, 90.91])",
+            "patch_records": [
+              {
+                "file": "css",
+                "reason": "目標のセクション2背景は青系グラデーションではなく純粋な黒。背景色を#000に統一して差異を埋める。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              },
+              {
+                "file": "css",
+                "reason": "目標ではstat上部に丸いアイコンが縦並びで表示されているため、タイトルを縦フレックス化してアイコンとテキストを縦配置にする。",
+                "applied": true,
+                "rejected_reason": "",
+                "deleted_lines": 0
+              }
+            ]
+          }
+        ],
+        "model_id": "claude-opus-4-8",
+        "usage": {
+          "input_tokens": 17638,
+          "output_tokens": 17344,
+          "cache_creation_input_tokens": 7895,
+          "cache_read_input_tokens": 3466,
+          "call_count": 10
+        },
+        "estimated_cost_usd": 0.57286675
+      },
+      "final_eval": {
+        "cfs": 83.51,
+        "visual_overall": 81.68,
+        "visual_sections": [
+          86.97,
+          91.68,
+          86.33,
+          90.21,
+          91.41,
+          93.97
+        ],
+        "text_f1": null,
+        "asset_coverage": 100.0,
+        "height_ratio": 0.9066,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/final_case_08_nonturn",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1200,
+            "height": 5544
+          },
+          "target_dimensions": {
+            "width": 1200,
+            "height": 5026
+          },
+          "section_mean": 90.1,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "baseline_recomputed_eval": {
+        "cfs": 66.16,
+        "visual_overall": 73.51,
+        "visual_sections": [
+          90.47,
+          88.84,
+          89.8,
+          93.97,
+          93.98,
+          96.65
+        ],
+        "text_f1": null,
+        "asset_coverage": 0.0,
+        "height_ratio": 0.7965,
+        "details": {
+          "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_08_nonturn",
+          "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+          "source_html_path": null,
+          "viewport_width": 1366,
+          "section_count": 6,
+          "generated_dimensions": {
+            "width": 1200,
+            "height": 6310
+          },
+          "target_dimensions": {
+            "width": 1200,
+            "height": 5026
+          },
+          "section_mean": 92.29,
+          "mask_regions_applied": 0
+        },
+        "text_f1_inventory": null
+      },
+      "success": true
+    }
+  ]
+}

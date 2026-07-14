@@ -5,9 +5,10 @@
 """
 import io
 import logging
-from typing import Dict, List, Any
-from PIL import Image
+from typing import Any, Dict, List
+
 import numpy as np
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 

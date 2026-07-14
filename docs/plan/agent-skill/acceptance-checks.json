@@ -1,0 +1,95 @@
+{
+  "feature": "agent-skill-site-replication",
+  "version": 2,
+  "review_note": "v2: fail-closed。反ゲーミング(マスク+perceptual-hash)・同条件比較・決定的ラチェット・GT分離・Anthropic従量課金ゼロの実測 を追加。",
+  "checks": [
+    {
+      "id": "check_001",
+      "target": "反ゲーミング（最重要・Codex C-1 / Opus C-1）",
+      "rule": "target_screenshot / _bands / 広域crop を背景や img として貼った生成物は、画像領域マスク＋perceptual-hash backstop により高CFSにならない（cheat_suspected で CFS 無効化）。masked面積>50% も無効化",
+      "expected_result": "『原本貼付け』の合成生成物を eval にかけると cheat_suspected=true で CFS が無効/0、正当な per-region 小crop は cheat 扱いにならない",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && venv/bin/python -m pytest tests/test_replicate_scripts.py -v（反ゲーミングテスト: 貼付け=無効 / per-region正当=有効）"
+    },
+    {
+      "id": "check_002",
+      "target": "Anthropic 従量課金ゼロ（本機能の主眼・正確化）",
+      "rule": "prep/eval/baseline が Anthropic API を呼ばず（grep＋ネット遮断で完走）、かつ『スキル実走中に Anthropic Console の Usage が増えない』（＝生成が Claude Code サブスクで動く）。gpt-image-2 既定offで外部費ゼロ",
+      "expected_result": "3スクリプトに messages.create/Anthropic( が0件、スキル実走前後で Anthropic Usage 増分ゼロの実測証拠",
+      "manual_or_automated": "manual",
+      "verification_method": "grep -rn 'messages.create\\|Anthropic(' backend/scripts/replicate_prep.py backend/scripts/replicate_eval.py backend/scripts/replicate_baseline_masked.py（0件）＋ スキル実走前後の Anthropic Console Usage 差分を記録"
+    },
+    {
+      "id": "check_003",
+      "target": "同条件 baseline（公平比較・Codex C-2 / Opus C-2）",
+      "rule": "API版出力を同じマスク方針で再評価した api_baseline_masked.json が存在し、per-case masked_cfs と GT有無を持つ。生成せず API費ゼロ",
+      "expected_result": "api_baseline_masked.json に8ケースの masked_cfs/gt があり、replicate_baseline_masked.py が Anthropic 非呼出",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && venv/bin/python scripts/replicate_baseline_masked.py 実行後 api_baseline_masked.json を確認"
+    },
+    {
+      "id": "check_004",
+      "target": "決定的ラチェット（Opus H-1）",
+      "rule": "eval CLI が採否をコード判定（cfs>=best+margin かつ 全section>=initial-tolerance）し、CFS低下候補・section floor割れを機械的に破棄・best原子更新。LLM自己申告に依存しない",
+      "expected_result": "ラチェットテストで低下候補が破棄され best が維持される",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && venv/bin/python -m pytest tests/test_replicate_scripts.py -v（ratchet テスト）"
+    },
+    {
+      "id": "check_005",
+      "target": "視認プローブ（Opus H-5）",
+      "rule": "band-max-px は視認プローブの実測（テキスト読取率・色ΔE）に基づき決定され、viewing-probe.md に根拠がある（推測で1600固定しない）",
+      "expected_result": "viewing-probe.md に 1600/2576 の復元精度データと採用pxの根拠",
+      "manual_or_automated": "manual",
+      "verification_method": "docs/plan/agent-skill/viewing-probe.md を確認"
+    },
+    {
+      "id": "check_006",
+      "target": "placeholder（生成dir全体・Codex L / Opus L）",
+      "rule": "生成dir全体(html/css/js)から URL 抽出し、ローカル相対パス以外の外部参照(picsum/unsplash/data:/http)が無い。単一アセットがページの一定割合超を覆わない",
+      "expected_result": "eval の placeholder 検出が生成物全体で0、過大アセットが無い",
+      "manual_or_automated": "automated",
+      "verification_method": "replicate_eval の placeholder/cheat レポートで確認"
+    },
+    {
+      "id": "check_007",
+      "target": "GT ゲート（case_01/02・fail-closed・Opus H-2/H-3）",
+      "rule": "source.html があるケースは masked visual と text_f1 の両方が per-case で api_baseline_masked×0.95 以上。未達は fail",
+      "expected_result": "case_01/02 で masked visual・text_f1 とも per-case 閾値以上",
+      "manual_or_automated": "manual",
+      "verification_method": "replicate_eval --source-html 付きで case_01/02 を評価し api_baseline_masked と per-case 比較"
+    },
+    {
+      "id": "check_008",
+      "target": "非GT ゲート＋ height_ratio（fail-closed・Opus M-2）",
+      "rule": "非GTケースは masked visual が per-case で api_baseline_masked×0.95 以上、かつ height_ratio≥0.9（末尾欠落なし）。未達は fail",
+      "expected_result": "非GTケースで masked visual が閾値以上、height_ratio≥0.9",
+      "manual_or_automated": "manual",
+      "verification_method": "replicate_eval で masked visual と height_ratio を確認"
+    },
+    {
+      "id": "check_009",
+      "target": "非決定性・fail-closed 集計（Opus M-3/L-1・Codex #6/#10）",
+      "rule": "ゴールデン8ケースを各3回実行し median が per-case 閾値を満たす。worst も併記、エラーは CFS=0 で算入。未達は fail（原因記録は付帯物であり合格条件でない）",
+      "expected_result": "replicate-comparison.md に per-case median/worst・成功数/全数、閾値判定が fail-closed で示される",
+      "manual_or_automated": "manual",
+      "verification_method": "docs/plan/agent-skill/replicate-comparison.md の median 判定を確認"
+    },
+    {
+      "id": "check_010",
+      "target": "既存機能の非回帰・ビルド",
+      "rule": "app/ 配下無改変（scripts/ と .claude/skills/ のみ追加）、既存テスト全PASS、make check-all green",
+      "expected_result": "既存バックエンドテスト PASS、app/ 無変更、check-all EXIT=0",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && venv/bin/python -m pytest tests/ -v ＋ git status で app/ 無変更 ＋ make check-all"
+    },
+    {
+      "id": "check_011",
+      "target": "メインフロー（スキル実走）",
+      "rule": "スキルが入力フォルダから output/<name>/index.html,styles.css,script.js を生成し、レンダリング可能。各段の失敗を握り潰さず報告して停止",
+      "expected_result": "case_01 でスキル実走→生成物が出力・レンダリング可能、異常時は明示エラー",
+      "manual_or_automated": "manual",
+      "verification_method": "Claude Code で /replicate-site を実行し output を確認"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{# Source: base_image_generator.py - FIX_CODE_PROMPT_TEMPLATE #}
+{# Purpose: Prompt for fixing generated code based on verification diff report #}
+
+現在、生成されたWebサイトの検証を行っています。
+検証の結果、以下の問題点が見つかりました。
+
+## 検証レポート（差分）
+{{ diff_report }}
+
+## 現在のコード status
+HTML, CSS, JSは既に生成済みですが、上記の指摘事項を修正する必要があります。
+
+## 修正の指示
+1. 検証レポートで指摘された視覚的な差異（色、サイズ、配置、余白など）を修正してください。
+2. 指摘されていない部分は変更しないでください。
+3. コード全体を再出力してください。
+
+## 出力形式（厳守）
+以下のJSON形式で出力してください。
+
+```json
+{
+  "html": "...",
+  "css": "...",
+  "js": "..."
+}
+```

@@ -1,0 +1,31 @@
+{
+  "cfs": 51.34,
+  "visual_overall": 37.54,
+  "visual_sections": [
+    42.9,
+    65.66,
+    72.92,
+    46.73,
+    46.37,
+    0.0
+  ],
+  "text_f1": 91.89,
+  "asset_coverage": 12.5,
+  "height_ratio": 0.8204,
+  "details": {
+    "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/smoke_phase2b/case_02_kumamoto_gyutan",
+    "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+    "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+    "viewport_width": 1366,
+    "section_count": 6,
+    "generated_dimensions": {
+      "width": 1366,
+      "height": 8302
+    },
+    "target_dimensions": {
+      "width": 1366,
+      "height": 10120
+    },
+    "section_mean": 45.76
+  }
+}

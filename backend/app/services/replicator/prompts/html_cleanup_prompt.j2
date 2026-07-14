@@ -1,0 +1,27 @@
+{# Source: base_image_generator.py - HTML_CLEANUP_PROMPT #}
+{# Purpose: Prompt for cleaning up HTML source code #}
+
+以下のHTMLソースコードをクリーンアップしてください。
+
+## 要件
+1. **構造の整理**: 不要なdivのネスト、空要素、コメントを削除
+2. **セマンティック化**: 適切なHTML5タグ（header, main, section, footer, nav, article等）に置き換え
+3. **コンテンツ保持**: テキスト、リンクURL（href）、画像URL（src）は**絶対に変更しない**
+4. **クラス名整理**: 分かりやすいクラス名に置き換え（例: `.hero-section`, `.nav-menu`）
+5. **CSS/JSリンク**: 外部ファイル参照に変更
+   - <link rel="stylesheet" href="styles.css">
+   - <script src="script.js"></script>
+
+## 元のHTMLソース
+```html
+{{ html_content }}
+```
+
+## 出力形式
+クリーンアップされたHTMLのみをJSON形式で出力してください。
+
+```json
+{
+  "html": "<!DOCTYPE html>..."
+}
+```

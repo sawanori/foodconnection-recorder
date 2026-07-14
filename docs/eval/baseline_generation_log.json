@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-07-11T04:31:34.890011+00:00",
+  "case_count": 8,
+  "success_count": 8,
+  "results": [
+    {
+      "name": "case_04_osaka_lepetitmouton",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 439.6,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "90749233-b090-4232-9816-eae94c2e46f3",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_04_osaka_lepetitmouton"
+    },
+    {
+      "name": "case_01_kashiwa_chuka",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 444.5,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "56252f40-96a7-4721-8eaf-0bec2cded761",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_01_kashiwa_chuka"
+    },
+    {
+      "name": "case_02_kumamoto_gyutan",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 474.1,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "7a7456cf-1c99-4889-bd0e-244b64aacbd3",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_02_kumamoto_gyutan"
+    },
+    {
+      "name": "case_03_kitasenju_izakaya",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 229.1,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "6eb6243f-c11f-4694-9151-ffc5bad4fc87",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_03_kitasenju_izakaya"
+    },
+    {
+      "name": "case_05_ebisu_sushi",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 512.0,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "55b3b96c-1d4f-44cf-a27b-00a694b2e3d2",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_05_ebisu_sushi"
+    },
+    {
+      "name": "case_06_toyoshimake",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 235.0,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "58ea1dc1-fa7e-4a3a-a368-0ee640e48d24",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_06_toyoshimake"
+    },
+    {
+      "name": "case_07_citizen_kizashi",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 371.3,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "6ae64642-03be-4902-bc01-c9a1d3e4d1b1",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_07_citizen_kizashi"
+    },
+    {
+      "name": "case_08_nonturn",
+      "success": true,
+      "status": "completed",
+      "error": null,
+      "warnings": null,
+      "elapsed_sec": 231.6,
+      "attempts": 1,
+      "model": "Claude (claude-opus-4-5-20251101)",
+      "job_id": "af95eb9b-06f7-47f8-957a-ca9a4533296e",
+      "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_08_nonturn"
+    }
+  ]
+}

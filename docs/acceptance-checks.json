@@ -1,0 +1,141 @@
+{
+  "feature": "replicator-accuracy-overhaul",
+  "checks": [
+    {
+      "id": "check_001",
+      "target": "評価基盤",
+      "rule": "ゴールデンセット（8件以上、source.htmlあり6件以上）とベースライン計測結果が存在する",
+      "expected_result": "docs/eval/golden/manifest.json と docs/eval/baseline.md に全ケースの CFS/視覚類似度/テキストF1 が数値で記録されている",
+      "manual_or_automated": "manual",
+      "verification_method": "両ファイルを開き、ケース数と数値の記載を確認する"
+    },
+    {
+      "id": "check_002",
+      "target": "画像前処理（監査D1）",
+      "rule": "いかなる入力サイズでもクロップによる内容切捨てが発生せず、JPEG quality<80 または scale<0.9 への劣化が発生しない（超過時はタイル分割される）",
+      "expected_result": "973x5000px 級のフィクスチャで全域がタイルとしてAPI入力に含まれ、品質下限が守られる",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_image_compression.py -v"
+    },
+    {
+      "id": "check_003",
+      "target": "API出力の完全性（監査D5）",
+      "rule": "stop_reason=='max_tokens' 時に継続生成で結合され、正規表現によるJSON抽出・切れたJSON修復コードがコードベースに残存しない",
+      "expected_result": "継続生成テストが PASS し、grep で _repair_truncated_json / _extract_json_from_result が0件",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_generator_api.py -v && grep -rn '_repair_truncated_json\\|_extract_json_from_result' backend/app --include='*.py'（0件であること）"
+    },
+    {
+      "id": "check_004",
+      "target": "モデル近代化",
+      "rule": "生成・分析・パッチ・ブラッシュアップの全Claude呼び出しが config のモデルID（デフォルト claude-opus-4-8）を使い、temperature/top_p/top_k を送らない",
+      "expected_result": "grep で claude-opus-4-5 / claude-opus-4-20250514 / temperature= が backend/app から0件",
+      "manual_or_automated": "automated",
+      "verification_method": "grep -rn 'claude-opus-4-5\\|claude-opus-4-2025\\|temperature=' backend/app --include='*.py'（0件であること）"
+    },
+    {
+      "id": "check_005",
+      "target": "CSS名前空間（監査D5）",
+      "rule": "マルチセクション生成のマージ後CSSに、.sec-N プレフィックスまたは :root 以外のトップレベルセレクタが存在しない。文字列連結マージ（_merge_results の '\\n\\n'.join）が削除されている",
+      "expected_result": "名前空間検証テストが PASS し、セクション間のセレクタ衝突が構造的に発生しない",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_section_pipeline.py -v"
+    },
+    {
+      "id": "check_006",
+      "target": "実アセット（監査D4）",
+      "rule": "生成HTMLに picsum.photos 等の外部プレースホルダが含まれず、img/background が output/assets/ 配下のローカルファイル（gpt-image-2 生成物または切出し画像）を参照する。gpt-image-2 失敗時のフォールバックが機能する",
+      "expected_result": "asset_coverage 検査で picsum 検出0件、生成経路とフォールバック経路の両テストが PASS",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_assets.py -v"
+    },
+    {
+      "id": "check_007",
+      "target": "テキスト忠実度（監査D4）",
+      "rule": "source.html があるケースで、生成HTMLの可視テキストが実DOMテキストに対し token F1 >= 0.95",
+      "expected_result": "ゴールデンのGTありケース全件で F1 >= 0.95（baseline.md 校正後の値があればそちらに従う）",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && python scripts/run_eval.py --golden の text_f1 列を確認"
+    },
+    {
+      "id": "check_008",
+      "target": "ラチェット＝モグラ叩き停止（監査D2）",
+      "rule": "リファインメント/パッチ/ブラッシュアップの適用は『全セクションの視覚類似度と CFS が非減少』の場合のみ。劣化した変更の採用は0件",
+      "expected_result": "劣化を注入したモックテストで変更が破棄され、metrics_json の履歴に採否理由が残る",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_ratchet.py tests/test_patcher.py -v"
+    },
+    {
+      "id": "check_009",
+      "target": "閉ループ検証（監査D3）",
+      "rule": "ジョブが VERIFYING_1..3 を実際に遷移し、合格で COMPLETED / 3周未達で COMPLETED_WITH_WARNINGS になる。similarity_score（CFS）と metrics_json（各周スコア）がDBに保存される",
+      "expected_result": "結合テストで両経路が確認でき、DBに実値が入る",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/ -v -k 'verify or ratchet or graphql'"
+    },
+    {
+      "id": "check_010",
+      "target": "ブラッシュアップ（監査D4）",
+      "rule": "refine_with_url が site_scraper で取得した実DOM/computed styles を入力とし、URL文字列のみをプロンプトに書く旧経路が存在しない",
+      "expected_result": "test_brushup.py が PASS し、取得失敗時はスクショ基準へフォールバックする",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_brushup.py -v"
+    },
+    {
+      "id": "check_011",
+      "target": "メインユーザーフロー（E2E）",
+      "rule": "フロントから複製ジョブ作成→開始→検証ループ→完了まで到達し、UIに類似度スコアが表示され、出力（index.html/styles.css/script.js/assets/）がブラウザで表示できる",
+      "expected_result": "ゴールデン1ケースで手動E2Eが成功し、CFS が baseline を上回る",
+      "manual_or_automated": "manual",
+      "verification_method": "make start で起動し、サイト複製タブから実行。完了後 output/{dir}/index.html をブラウザで開き、UI のスコア表示を確認"
+    },
+    {
+      "id": "check_012",
+      "target": "APIエラーハンドリング",
+      "rule": "Anthropic API のエラー（レート制限・タイムアウト・不正応答）でジョブが FAILED になり error_message が保存される。パッチ不成立時は打切りで COMPLETED_WITH_WARNINGS になる",
+      "expected_result": "モックでの異常系テストが PASS し、ジョブが無限ループ・無応答にならない",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/test_generator_api.py tests/test_patcher.py -v"
+    },
+    {
+      "id": "check_013",
+      "target": "データベース",
+      "rule": "alembic マイグレーションが適用でき、metrics_json の追加が既存データ・既存クエリを壊さない（ロールバック可）",
+      "expected_result": "upgrade head / downgrade -1 / upgrade head が成功し、既存テストが PASS",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && alembic upgrade head && pytest tests/test_db_helpers.py tests/test_graphql.py -v"
+    },
+    {
+      "id": "check_014",
+      "target": "回帰リスク（既存機能）",
+      "rule": "録画機能（Recorder）と既存GraphQL API（jobs/records系）が改修の影響を受けない",
+      "expected_result": "既存の全バックエンドテストが PASS し、録画ジョブの手動実行が従来どおり動作する",
+      "manual_or_automated": "automated",
+      "verification_method": "cd backend && pytest tests/ -v"
+    },
+    {
+      "id": "check_015",
+      "target": "モバイル/UI表示",
+      "rule": "ReplicationProgress のスコア表示追加が既存カードレイアウトを崩さない（metricsJson が null でも表示が壊れない）",
+      "expected_result": "npm run build 成功、null データ時もエラーなし",
+      "manual_or_automated": "manual",
+      "verification_method": "cd frontend && npm run build 後、ブラウザ幅 375px / 1280px で表示確認"
+    },
+    {
+      "id": "check_016",
+      "target": "ビルド/品質ゲート",
+      "rule": "リポジトリの品質チェック一式が成功する",
+      "expected_result": "make check-all（lint + type-check + test）と cd frontend && npm run build が成功",
+      "manual_or_automated": "automated",
+      "verification_method": "make check-all && cd frontend && npm run build"
+    },
+    {
+      "id": "check_017",
+      "target": "最終目標（10倍改善の判定）",
+      "rule": "ゴールデンセットで CFS >= 90%（baseline.md で校正した場合はその値）、劣化採用0件、GTありケースのテキストF1 >= 0.95 を達成し、ベースライン比較が文書化されている",
+      "expected_result": "docs/eval/final-report.md に全KPIのベースライン比改善が数値で示されている",
+      "manual_or_automated": "manual",
+      "verification_method": "cd backend && python scripts/run_eval.py --golden の結果と final-report.md を確認"
+    }
+  ]
+}

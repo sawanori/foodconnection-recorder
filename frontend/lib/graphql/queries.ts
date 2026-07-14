@@ -75,6 +75,7 @@ export const GET_REPLICATION_JOB = gql`
       status
       currentIteration
       similarityScore
+      metricsJson
       outputDir
       htmlFilename
       cssFilename

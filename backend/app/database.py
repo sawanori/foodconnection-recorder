@@ -1,14 +1,19 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from contextlib import asynccontextmanager
-from app.models import Base
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
 from app.config import settings
+from app.models import Base
 
-
-# 非同期エンジン作成
+# Async engine with configurable echo and pool settings.
+# For async SQLite (aiosqlite), pool_size / max_overflow / pool_recycle
+# are not applicable (StaticPool is used internally), but we set
+# pool_pre_ping for robustness on any backend.
 engine = create_async_engine(
     settings.DATABASE_URL,
-    echo=True,  # 開発時はTrue（SQLログ出力）
-    future=True
+    echo=settings.DB_ECHO,
+    future=True,
+    pool_pre_ping=True,
 )
 
 # セッションファクトリー

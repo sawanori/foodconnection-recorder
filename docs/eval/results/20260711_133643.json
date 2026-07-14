@@ -1,0 +1,265 @@
+{
+  "summary": {
+    "case_count": 8,
+    "evaluated": 8,
+    "mean_cfs": 53.92
+  },
+  "cases": [
+    {
+      "name": "case_01_kashiwa_chuka",
+      "cfs": 64.1,
+      "visual_overall": 56.78,
+      "visual_sections": [
+        82.71,
+        58.08,
+        52.36,
+        74.11,
+        68.18,
+        49.97
+      ],
+      "text_f1": 92.97,
+      "asset_coverage": 21.43,
+      "height_ratio": 0.884,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_01_kashiwa_chuka",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+        "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 7782
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 8803
+        },
+        "section_mean": 64.23
+      }
+    },
+    {
+      "name": "case_02_kumamoto_gyutan",
+      "cfs": 54.88,
+      "visual_overall": 47.77,
+      "visual_sections": [
+        59.14,
+        70.44,
+        84.93,
+        58.8,
+        42.95,
+        24.29
+      ],
+      "text_f1": 87.39,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.8417,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_02_kumamoto_gyutan",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/target_screenshot.png",
+        "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_02_kumamoto_gyutan/source.html",
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 8518
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 10120
+        },
+        "section_mean": 56.76
+      }
+    },
+    {
+      "name": "case_03_kitasenju_izakaya",
+      "cfs": 62.17,
+      "visual_overall": 69.08,
+      "visual_sections": [
+        74.05,
+        76.87,
+        73.01,
+        75.15,
+        77.06,
+        59.51
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.9514,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_03_kitasenju_izakaya",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_03_kitasenju_izakaya/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 10459
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 9951
+        },
+        "section_mean": 72.61
+      }
+    },
+    {
+      "name": "case_04_osaka_lepetitmouton",
+      "cfs": 42.84,
+      "visual_overall": 47.6,
+      "visual_sections": [
+        67.72,
+        75.4,
+        86.21,
+        49.16,
+        77.07,
+        0.0
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.8032,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_04_osaka_lepetitmouton",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_04_osaka_lepetitmouton/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 6293
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 7835
+        },
+        "section_mean": 59.26
+      }
+    },
+    {
+      "name": "case_05_ebisu_sushi",
+      "cfs": 42.39,
+      "visual_overall": 47.1,
+      "visual_sections": [
+        78.11,
+        88.89,
+        80.7,
+        64.14,
+        34.55,
+        0.0
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.8158,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_05_ebisu_sushi",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 8489
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 10406
+        },
+        "section_mean": 57.73
+      }
+    },
+    {
+      "name": "case_06_toyoshimake",
+      "cfs": 54.05,
+      "visual_overall": 60.05,
+      "visual_sections": [
+        70.43,
+        75.0,
+        71.4,
+        61.84,
+        48.53,
+        51.59
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.9513,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_06_toyoshimake",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_06_toyoshimake/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1200,
+          "height": 7672
+        },
+        "target_dimensions": {
+          "width": 1200,
+          "height": 7298
+        },
+        "section_mean": 63.13
+      }
+    },
+    {
+      "name": "case_07_citizen_kizashi",
+      "cfs": 44.8,
+      "visual_overall": 49.78,
+      "visual_sections": [
+        64.77,
+        63.27,
+        89.2,
+        90.86,
+        88.47,
+        0.0
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.7531,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_07_citizen_kizashi",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_07_citizen_kizashi/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1366,
+          "height": 6278
+        },
+        "target_dimensions": {
+          "width": 1366,
+          "height": 8336
+        },
+        "section_mean": 66.1
+      }
+    },
+    {
+      "name": "case_08_nonturn",
+      "cfs": 66.16,
+      "visual_overall": 73.51,
+      "visual_sections": [
+        90.47,
+        88.84,
+        89.8,
+        93.97,
+        93.98,
+        96.65
+      ],
+      "text_f1": null,
+      "asset_coverage": 0.0,
+      "height_ratio": 0.7965,
+      "details": {
+        "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/baseline_case_08_nonturn",
+        "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_08_nonturn/target_screenshot.png",
+        "source_html_path": null,
+        "viewport_width": 1366,
+        "section_count": 6,
+        "generated_dimensions": {
+          "width": 1200,
+          "height": 6310
+        },
+        "target_dimensions": {
+          "width": 1200,
+          "height": 5026
+        },
+        "section_mean": 92.29
+      }
+    }
+  ]
+}

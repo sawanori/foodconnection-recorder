@@ -1,0 +1,31 @@
+{
+  "cfs": 67.25,
+  "visual_overall": 65.6,
+  "visual_sections": [
+    79.81,
+    58.03,
+    61.3,
+    71.29,
+    73.34,
+    81.91
+  ],
+  "text_f1": 92.97,
+  "asset_coverage": 0.0,
+  "height_ratio": 0.9246,
+  "details": {
+    "generated_dir": "/Users/noritakasawada/AI_P/foodconnection-recorder/output/smoke_phase2/case_01_kashiwa_chuka",
+    "target_screenshot_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/target_screenshot.png",
+    "source_html_path": "/Users/noritakasawada/AI_P/foodconnection-recorder/docs/eval/golden/inputs/case_01_kashiwa_chuka/source.html",
+    "viewport_width": 1366,
+    "section_count": 6,
+    "generated_dimensions": {
+      "width": 1366,
+      "height": 8139
+    },
+    "target_dimensions": {
+      "width": 1366,
+      "height": 8803
+    },
+    "section_mean": 70.95
+  }
+}

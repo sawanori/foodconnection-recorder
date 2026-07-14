@@ -6,22 +6,21 @@ Phase 1: URL収集
 Phase 2: データ抽出・録画
 """
 import asyncio
+import logging
 import uuid
 from typing import Dict
+
 from sqlalchemy import select, update
-from app.database import get_session
-from app.models import JobModel, RecordModel, JobStatus, RecordStatus
-from app.services.scraper import ScraperService
-from app.services.recorder import RecorderService
-from app.services.pubsub import publish_job_progress, publish_record_update
-from app.services.errors import (
-    NetworkError,
-    TimeoutError,
-    ElementNotFoundError,
-    FileSystemError,
-    PlaywrightError
-)
+
 from app.config import settings
+from app.database import get_session
+from app.models import JobModel, JobStatus, RecordModel, RecordStatus
+from app.services.errors import ElementNotFoundError, FileSystemError, NetworkError, PlaywrightError, TimeoutError
+from app.services.pubsub import cleanup_job, publish_job_progress, publish_record_update
+from app.services.recorder import RecorderService
+from app.services.scraper import ScraperService
+
+logger = logging.getLogger(__name__)
 
 
 class JobRunner:
@@ -50,8 +49,10 @@ class JobRunner:
             await self._complete_job(job_id)
 
         except Exception as e:
-            print(f"Job {job_id} failed: {e}")
+            logger.error(f"Job {job_id} failed: {e}")
             await self._fail_job(job_id, str(e))
+        finally:
+            cleanup_job(job_id)
 
     async def _collect_urls(self, job_id: str):
         """
@@ -107,15 +108,15 @@ class JobRunner:
                 try:
                     urls = await self.scraper.extract_detail_urls(list_url)
                     all_urls.extend(urls)
-                    print(f"Extracted {len(urls)} URLs from page {page_num}")
+                    logger.info(f"Extracted {len(urls)} URLs from page {page_num}")
                 except Exception as e:
-                    print(f"Failed to extract URLs from page {page_num}: {e}")
+                    logger.warning(f"Failed to extract URLs from page {page_num}: {e}")
                     # URL収集のエラーはスキップして次のページへ
                     continue
 
             # 重複除去
             unique_urls = list(set(all_urls))
-            print(f"Total unique URLs: {len(unique_urls)}")
+            logger.info(f"Total unique URLs: {len(unique_urls)}")
 
             # レコード作成
             for url in unique_urls:
@@ -156,7 +157,12 @@ class JobRunner:
                 result = await session.execute(
                     select(RecordModel)
                     .where(RecordModel.job_id == job_id)
-                    .where(RecordModel.status == RecordStatus.PENDING)
+                    # `RecordModel.status` is annotated `RecordStatus` at the instance
+                    # level (see models.py) so that instance access is correctly typed,
+                    # but that annotation makes mypy treat this class-level comparison
+                    # as a plain `bool` instead of SQLAlchemy's `ColumnElement[bool]`
+                    # expression. The query still builds and behaves identically.
+                    .where(RecordModel.status == RecordStatus.PENDING)  # type: ignore[arg-type]
                     .limit(1)
                 )
                 record = result.scalar_one_or_none()
@@ -245,12 +251,12 @@ class JobRunner:
                     await publish_record_update(job_id, record)
                     await self._publish_job_progress(job_id)
 
-                print(f"Record {record_id} processed successfully")
+                logger.info(f"Record {record_id} processed successfully")
                 return  # 成功 → 終了
 
             except ElementNotFoundError as e:
                 # 要素未検出 → スキップ（リトライ不要）
-                print(f"Record {record_id} skipped: {e}")
+                logger.info(f"Record {record_id} skipped: {e}")
                 async with get_session() as session:
                     result = await session.execute(
                         select(RecordModel).where(RecordModel.id == record_id)
@@ -276,7 +282,7 @@ class JobRunner:
 
             except (NetworkError, TimeoutError, FileSystemError, PlaywrightError) as e:
                 # リトライ可能エラー
-                print(f"Record {record_id} failed (retry {retry_count + 1}/{max_retries}): {e}")
+                logger.warning(f"Record {record_id} failed (retry {retry_count + 1}/{max_retries}): {e}")
                 retry_count += 1
 
                 if retry_count < max_retries:
@@ -309,7 +315,7 @@ class JobRunner:
 
             except Exception as e:
                 # 予期しないエラー
-                print(f"Record {record_id} unexpected error (retry {retry_count + 1}/{max_retries}): {e}")
+                logger.error(f"Record {record_id} unexpected error (retry {retry_count + 1}/{max_retries}): {e}")
                 retry_count += 1
 
                 if retry_count >= max_retries:
@@ -372,7 +378,7 @@ class JobRunner:
             job.status = JobStatus.COMPLETED
             await session.commit()
 
-            print(f"Job {job_id} completed")
+            logger.info(f"Job {job_id} completed")
 
             await publish_job_progress(job_id, {
                 "job_id": job_id,
@@ -397,7 +403,7 @@ class JobRunner:
             job.status = JobStatus.FAILED
             await session.commit()
 
-            print(f"Job {job_id} failed: {error}")
+            logger.error(f"Job {job_id} failed: {error}")
 
             await publish_job_progress(job_id, {
                 "job_id": job_id,

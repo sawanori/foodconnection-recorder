@@ -4,7 +4,7 @@ from typing import Set
 
 
 def sanitize_filename(name: str, max_length: int = 100) -> str:
-    """
+    r"""
     ファイル名をサニタイズ
 
     処理内容:

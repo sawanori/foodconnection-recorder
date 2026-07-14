@@ -12,7 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 from sqlalchemy import select
-from app.database import init_db, close_db, get_session
+
+from app.database import close_db, get_session, init_db
 from app.models import JobModel, RecordModel
 
 

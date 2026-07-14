@@ -36,3 +36,9 @@ output/
 .idea/
 *.swp
 *.swo
+
+# macOS
+.DS_Store
+
+# Serena cache (binary)
+.serena/

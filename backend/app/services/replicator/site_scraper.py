@@ -6,7 +6,10 @@ Playwrightを使用してWebサイトの素材を収集します。
 import base64
 import json
 import logging
-from typing import Dict, Any
+import os
+from typing import Any, Dict, List, cast
+from urllib.parse import urljoin
+
 from playwright.async_api import async_playwright
 
 logger = logging.getLogger(__name__)
@@ -19,6 +22,10 @@ VIEWPORT_HEIGHT = 768
 MAX_DATA_SIZE = 100000  # 100KB
 MAX_ELEMENTS = 500
 MAX_STYLESHEETS = 5
+
+# task_008: ロゴ・アイコン等の実DL用ガード。
+IMAGE_DOWNLOAD_TIMEOUT = 15  # 秒（1ファイルあたり）
+IMAGE_DOWNLOAD_MAX_BYTES = 10 * 1024 * 1024  # 10MB
 
 
 class ScrapingError(Exception):
@@ -101,7 +108,7 @@ class SiteScraper:
     async def _extract_computed_styles(self, page) -> list:
         """計算済みスタイルを抽出"""
         try:
-            return await page.evaluate(f"""
+            return cast(List[Any], await page.evaluate(f"""
                 () => {{
                     const elements = document.querySelectorAll('*');
                     const styles = [];
@@ -154,7 +161,7 @@ class SiteScraper:
                     }}
                     return styles;
                 }}
-            """)
+            """))
         except Exception as e:
             logger.warning(f"Failed to extract computed styles: {e}")
             return []
@@ -162,7 +169,7 @@ class SiteScraper:
     async def _extract_stylesheets(self, page) -> list:
         """外部スタイルシートを抽出"""
         try:
-            return await page.evaluate(f"""
+            return cast(List[Any], await page.evaluate(f"""
                 () => {{
                     const sheets = [];
                     const maxSheets = {MAX_STYLESHEETS};
@@ -183,7 +190,7 @@ class SiteScraper:
                     }}
                     return sheets;
                 }}
-            """)
+            """))
         except Exception as e:
             logger.warning(f"Failed to extract stylesheets: {e}")
             return []
@@ -210,3 +217,145 @@ class SiteScraper:
             logger.info(f"Optimized data size: {len(data_str)}")
 
         return data
+
+    async def capture_page(self, url: str, screenshot_path: str, timeout: int = 30000) -> Dict[str, Any]:
+        """Fetch a live page and save its full-page screenshot to disk (task_011).
+
+        Loads `url`, waits for network idle + a short settle, writes a full-page
+        PNG to `screenshot_path`, and returns the live DOM/context needed as
+        brush-up ground truth: {"html", "computed_styles", "screenshot_path",
+        "viewport", "title"}. Unlike `scrape`, the screenshot is written to a
+        file (not base64) so it can be used directly as an evaluation target.
+
+        Raises:
+            ScrapingError: if the page fails to load.
+        """
+        async with async_playwright() as p:
+            browser = None
+            try:
+                browser = await p.chromium.launch(headless=True)
+                context = await browser.new_context(
+                    viewport={"width": VIEWPORT_WIDTH, "height": VIEWPORT_HEIGHT}
+                )
+                page = await context.new_page()
+                logger.info(f"Capturing live page for brush-up: {url}")
+                try:
+                    await page.goto(url, wait_until="networkidle", timeout=timeout)
+                except Exception as e:
+                    raise ScrapingError(f"Failed to load page: {url} - {e}")
+                await page.wait_for_timeout(2000)
+
+                os.makedirs(os.path.dirname(os.path.abspath(screenshot_path)), exist_ok=True)
+                await page.screenshot(path=screenshot_path, full_page=True)
+
+                data: Dict[str, Any] = {
+                    "url": url,
+                    "title": await page.title(),
+                    "html": await page.content(),
+                    "computed_styles": await self._extract_computed_styles(page),
+                    "screenshot_path": screenshot_path,
+                    "viewport": {"width": VIEWPORT_WIDTH, "height": VIEWPORT_HEIGHT},
+                }
+                logger.info(f"Live page captured: {url} -> {screenshot_path}")
+                return data
+            except ScrapingError:
+                raise
+            except Exception as e:
+                raise ScrapingError(f"Unexpected error during capture: {e}")
+            finally:
+                if browser:
+                    await browser.close()
+
+    async def collect_image_urls(self, url: str, timeout: int = 20000) -> List[str]:
+        """
+        実サイトの画像URL一覧を収集する（task_008: ロゴ等の実DL用）。
+
+        <img src> と CSS background-image: url() の両方を収集し、相対URLは
+        絶対URLへ解決する。data: URI は除外する。
+
+        Args:
+            url: 対象サイトURL
+            timeout: ページ読み込みタイムアウト（ミリ秒）
+
+        Returns:
+            絶対URLのリスト（重複除去・出現順）。取得失敗時は空リスト
+            （呼び出し側で切出しフォールバックへ委ねるため例外は送出しない）。
+        """
+        async with async_playwright() as p:
+            browser = None
+            try:
+                browser = await p.chromium.launch(headless=True)
+                context = await browser.new_context(
+                    viewport={"width": VIEWPORT_WIDTH, "height": VIEWPORT_HEIGHT}
+                )
+                page = await context.new_page()
+                await page.goto(url, wait_until="networkidle", timeout=timeout)
+
+                raw_urls = await page.evaluate(
+                    """
+                    () => {
+                        const urls = new Set();
+                        document.querySelectorAll('img[src]').forEach(img => urls.add(img.src));
+                        document.querySelectorAll('*').forEach(el => {
+                            const bg = getComputedStyle(el).backgroundImage;
+                            const match = bg && bg.match(/url\\((['"]?)(.*?)\\1\\)/);
+                            if (match && match[2]) urls.add(match[2]);
+                        });
+                        return Array.from(urls);
+                    }
+                    """
+                )
+                await context.close()
+
+                resolved: List[str] = []
+                seen = set()
+                for raw in raw_urls:
+                    if not raw or raw.startswith("data:"):
+                        continue
+                    absolute = urljoin(url, raw)
+                    if absolute not in seen:
+                        seen.add(absolute)
+                        resolved.append(absolute)
+                return resolved
+            except Exception as e:  # noqa: BLE001 - best-effort; caller falls back to crop
+                logger.warning(f"Failed to collect image URLs from {url}: {e}")
+                return []
+            finally:
+                if browser:
+                    await browser.close()
+
+    async def download_image(self, image_url: str, dest_path: str) -> bool:
+        """
+        1枚の画像を実DLして dest_path に保存する（task_008: ロゴ等の実DL用）。
+
+        Args:
+            image_url: 画像の絶対URL
+            dest_path: 保存先パス
+
+        Returns:
+            成功時 True、タイムアウト・サイズ超過・HTTPエラー時は False
+            （例外は送出しない。呼び出し側で切出しフォールバックへ委ねる）。
+        """
+        try:
+            import httpx
+
+            async with httpx.AsyncClient(
+                timeout=IMAGE_DOWNLOAD_TIMEOUT, follow_redirects=True
+            ) as client:
+                async with client.stream("GET", image_url) as response:
+                    response.raise_for_status()
+                    total = 0
+                    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                    with open(dest_path, "wb") as f:
+                        async for chunk in response.aiter_bytes():
+                            total += len(chunk)
+                            if total > IMAGE_DOWNLOAD_MAX_BYTES:
+                                logger.warning(
+                                    f"Download exceeded max size for {image_url}"
+                                )
+                                return False
+                            f.write(chunk)
+            return os.path.exists(dest_path) and os.path.getsize(dest_path) > 0
+        except Exception as e:  # noqa: BLE001 - best-effort; caller falls back to crop
+            logger.warning(f"Failed to download image {image_url}: {e}")
+            return False

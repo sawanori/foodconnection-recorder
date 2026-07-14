@@ -1,0 +1,573 @@
+{
+  "feature": "replicator-accuracy-overhaul",
+  "version": 1,
+  "tasks": [
+    {
+      "task_id": "task_001",
+      "title": "評価ハーネス構築（レンダリング→比較→CFS）",
+      "goal": "生成HTMLを実測スコア化できる基盤を作り、死蔵の ImageComparator/Verifier を復活させる",
+      "scope": [
+        "evaluation.py: Playwright(幅1366)で生成HTMLをフルページ撮影し、対象スクショと全体/セクション別ピクセル類似度を算出",
+        "テキスト忠実度: 生成HTMLの可視テキスト vs source.html 可視テキストの token F1（GT無しならスキップ）",
+        "CFS = 0.6*視覚 + 0.3*テキスト + 0.1*アセット被覆率（GT無し時は視覚0.9）を dataclass で返す",
+        "verifier.py にローカルHTML vs ローカルPNG 比較モードを追加",
+        "scripts/run_eval.py: フォルダ指定で一括評価し JSON/Markdown を docs/eval/ に出力"
+      ],
+      "non_scope": ["パイプライン本体の変更", "SSIM等の新規依存追加（ImageComparator の numpy 実装を使う）"],
+      "files_to_read": [
+        "backend/app/services/replicator/image_comparator.py",
+        "backend/app/services/replicator/verifier.py",
+        "backend/app/services/recorder.py",
+        "backend/app/config.py"
+      ],
+      "files_to_create": [
+        "backend/app/services/replicator/evaluation.py",
+        "backend/scripts/run_eval.py",
+        "backend/tests/test_evaluation.py"
+      ],
+      "files_to_modify": [
+        "backend/app/services/replicator/verifier.py",
+        "backend/app/config.py"
+      ],
+      "dependencies": [],
+      "implementation_steps": [
+        "ImageComparator を evaluation.py から呼び、既知差分の合成画像ペアで類似度が単調に振る舞うことをテストで固定",
+        "Playwright レンダラ（file:// で index.html を開き networkidle 後にフルページ撮影）を実装",
+        "セクション別評価: 対象スクショを等分または境界指定で分割し、同一 y 範囲同士を比較",
+        "テキスト抽出（HTMLタグ除去・空白正規化）と token F1 を実装",
+        "EvalResult dataclass（cfs, visual_overall, visual_sections[], text_f1, asset_coverage）を定義",
+        "run_eval.py で複数ケースを回して集計出力"
+      ],
+      "done_definition": [
+        "pytest tests/test_evaluation.py が合成フィクスチャで PASS",
+        "run_eval.py が任意の (生成dir, 元スクショ, source.html?) の組で EvalResult JSON を出力する",
+        "make lint / make type-check が成功"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_evaluation.py -v",
+        "make lint",
+        "make type-check"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_002",
+      "title": "ゴールデンセット整備とベースライン実測",
+      "goal": "現行パイプラインの実力を数値で固定し、以後の全変更の判定基準を作る",
+      "scope": [
+        "既存の録画ジョブ出力等から 8〜10 ケース（source.html あり 6+、FireShotのみ 2+）を選定し docs/eval/golden/manifest.json に定義",
+        "現行パイプラインで各ケースを生成し、run_eval.py でベースライン CFS を計測",
+        "docs/eval/baseline.md に結果と所見を記録し、implementation-plan.md の目標値を1度だけ校正"
+      ],
+      "non_scope": ["パイプライン改善", "ゴールデンセットの継続的追加"],
+      "files_to_read": ["backend/scripts/run_eval.py", "docs/implementation-plan.md"],
+      "files_to_create": [
+        "docs/eval/golden/manifest.json",
+        "docs/eval/baseline.md"
+      ],
+      "files_to_modify": ["docs/implementation-plan.md"],
+      "dependencies": ["task_001"],
+      "implementation_steps": [
+        "output/ 配下等の実データからケースを選び、入力フォルダパス・GT有無を manifest に記載",
+        "各ケースで create_replication_job → start_replication を実行（または既存生成物を利用）",
+        "run_eval.py --golden で全ケース評価",
+        "ベースライン値・分布・定性所見（何がどう壊れているか）を baseline.md へ"
+      ],
+      "done_definition": [
+        "baseline.md に全ケースの CFS / 視覚 / テキストF1 が数値で記録されている",
+        "目標値の校正有無が明記されている"
+      ],
+      "verify_commands": [
+        "cd backend && python scripts/run_eval.py --golden"
+      ],
+      "risk_level": "low"
+    },
+    {
+      "task_id": "task_003",
+      "title": "モデル/API 近代化（opus-4-8・streaming・structured outputs）",
+      "goal": "尻切れ・パース失敗・低解像度visionという出力起因の欠陥をAPIレイヤで根絶する",
+      "scope": [
+        "config.py に GENERATOR_MODEL_ID（デフォルト claude-opus-4-8）を追加し、claude_image_generator.py:31 と refinement.py の旧 claude-opus-4-20250514 を置換",
+        "全 Claude 呼び出しを messages.stream + get_final_message に変更、max_tokens=64000",
+        "stop_reason=='max_tokens' の継続生成（前回出力を context に続きを要求し結合、最大2回）",
+        "生成/分析応答を structured outputs 化（Pydantic: GenerationResult{html,css,js} / AnalysisResult{sections[],image_regions[],palette[]}）",
+        "_parse_response / _extract_json_from_result / _repair_truncated_json の削除",
+        "analysis.py の temperature=0.2 削除（opus-4-8 では 400）、thinking は adaptive"
+      ],
+      "non_scope": ["画像前処理の変更（task_004）", "Gemini 側の同等改修（動作維持のみ）"],
+      "files_to_read": [
+        "backend/app/services/replicator/claude_image_generator.py",
+        "backend/app/services/replicator/base_image_generator.py",
+        "backend/app/services/replicator/analysis.py",
+        "backend/app/services/replicator/refinement.py"
+      ],
+      "files_to_create": ["backend/tests/test_generator_api.py"],
+      "files_to_modify": [
+        "backend/app/config.py",
+        "backend/app/services/replicator/claude_image_generator.py",
+        "backend/app/services/replicator/analysis.py",
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/services/replicator/base_image_generator.py",
+        "backend/.env.example"
+      ],
+      "dependencies": [],
+      "implementation_steps": [
+        "config に GENERATOR_MODEL_ID / GENERATION_MAX_TOKENS を追加",
+        "AsyncAnthropic の stream ヘルパーを1箇所に集約（継続生成・stop_reason 処理込み）",
+        "Pydantic スキーマを定義し client.messages.parse（不可の箇所は output_config.format の json_schema）へ移行",
+        "旧パース関数群と temperature 指定を削除し、呼び出し元を新ヘルパーへ",
+        "APIモック（respx/fixture）でストリーミング・継続・パースのテストを追加"
+      ],
+      "done_definition": [
+        "grep で claude-opus-4-5 / claude-opus-4-20250514 / temperature= / _repair_truncated_json がバックエンドから消えている",
+        "max_tokens 到達を模したモックで継続結合が動作するテストが PASS",
+        "cd backend && pytest tests/ -v が既存含め PASS"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/ -v",
+        "make lint",
+        "make type-check"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_004",
+      "title": "画像非破壊化（クロップ廃止・品質下限・タイル化）",
+      "goal": "VLM に渡る時点で情報が死んでいる問題（監査D1）を解消する",
+      "scope": [
+        "base_image_generator._prepare_image のフルページクロップ（h>w*3→w*2切捨て）を全経路で廃止",
+        "圧縮ポリシー変更: JPEG quality 下限80・scale 下限0.9。制限超過時は品質劣化ではなく縦タイル分割にフォールバック",
+        "タイル寸法は opus-4-8 の 2576px 制約を基準に設計（1タイル=長辺≤2576px）",
+        "セクション画像の再圧縮ループ（multi_section_generator の scale 0.9→0.7 縮小）を同ポリシーに統一"
+      ],
+      "non_scope": ["セクション分割ロジック自体の再設計（task_009）"],
+      "files_to_read": [
+        "backend/app/services/replicator/base_image_generator.py",
+        "backend/app/services/replicator/multi_section_generator.py",
+        "backend/tests/test_image_compression.py"
+      ],
+      "files_to_create": [],
+      "files_to_modify": [
+        "backend/app/services/replicator/base_image_generator.py",
+        "backend/app/services/replicator/multi_section_generator.py",
+        "backend/app/config.py",
+        "backend/tests/test_image_compression.py"
+      ],
+      "dependencies": ["task_003"],
+      "implementation_steps": [
+        "_prepare_image から crop 分岐を削除し、呼び出し側の skip_crop 引数を整理",
+        "_encode_image_to_base64 に品質/スケール下限を実装し、下限到達時は TileRequired 例外→呼び出し側でタイル分割",
+        "973x5000px 相当のフィクスチャで「クロップされない・q80未満にならない・必要ならタイル数が増える」をテスト"
+      ],
+      "done_definition": [
+        "テストで任意サイズ入力に対し quality>=80 かつ scale>=0.9 が保証される",
+        "5000px 級入力で内容の切捨てが発生しない（タイル分割で全域カバー）",
+        "既存テストが PASS"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_image_compression.py -v",
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_005",
+      "title": "DBマイグレーション: metrics_json 追加",
+      "goal": "評価結果（CFS・セクション別・イテレーション履歴・コスト）を永続化できるようにする",
+      "scope": [
+        "replication_jobs.metrics_json TEXT NULL を alembic で追加",
+        "db_helpers に読み書き関数を追加",
+        "schema/types.py・converters.py で metricsJson を GraphQL に公開"
+      ],
+      "non_scope": ["フロントでの表示（task_012）"],
+      "files_to_read": ["backend/app/models.py", "backend/app/db_helpers.py", "backend/migrations/env.py"],
+      "files_to_create": ["backend/migrations/versions/xxxx_add_metrics_json.py"],
+      "files_to_modify": [
+        "backend/app/models.py",
+        "backend/app/db_helpers.py",
+        "backend/app/schema/types.py",
+        "backend/app/schema/converters.py",
+        "backend/tests/test_db_helpers.py"
+      ],
+      "dependencies": [],
+      "implementation_steps": [
+        "models.py にカラム追加 → alembic revision --autogenerate → 生成マイグレーションを目視確認",
+        "update_replication_metrics(job_id, metrics: dict) を db_helpers に追加",
+        "GraphQL 型/変換に metricsJson を追加し test_graphql.py を更新"
+      ],
+      "done_definition": [
+        "alembic upgrade head が成功しカラムが存在する",
+        "test_db_helpers / test_graphql が PASS"
+      ],
+      "verify_commands": [
+        "cd backend && alembic upgrade head",
+        "cd backend && pytest tests/test_db_helpers.py tests/test_graphql.py -v"
+      ],
+      "risk_level": "low"
+    },
+    {
+      "task_id": "task_006",
+      "title": "リファインメント・ラチェット（劣化した修正は採用しない）",
+      "goal": "モグラ叩き（監査D2）を即時停止する。修正は評価スコアが非減少の場合のみ採用",
+      "scope": [
+        "replicator_runner: リファインメント前に evaluation で before スコア算出→リファインメント→after 算出→『全セクション非減少かつ CFS 非減少』の場合のみ上書き採用",
+        "採否・両スコアを metrics_json に記録、CFS を similarity_score に保存",
+        "refinement.py の文字数保持率チェック（80%）はラチェット導入後に削除",
+        "post_generation_url_refinement（ブラッシュアップ）にも同じラチェットを適用"
+      ],
+      "non_scope": ["パッチ方式への置換（task_010）。本タスクでは既存の全文再生成のまま採用判定のみ導入"],
+      "files_to_read": [
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/services/replicator/evaluation.py"
+      ],
+      "files_to_create": ["backend/tests/test_ratchet.py"],
+      "files_to_modify": [
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/db_helpers.py"
+      ],
+      "dependencies": ["task_001", "task_005"],
+      "implementation_steps": [
+        "評価→リファインメント→再評価→採否のフローを runner に実装（一時ディレクトリに書き出して評価し、採用時のみ本保存）",
+        "劣化ケースを模したモック（refined が意図的に悪い）で『破棄される』ことをテスト",
+        "metrics_json への履歴記録を実装"
+      ],
+      "done_definition": [
+        "劣化リファインメントが自動破棄されるテストが PASS",
+        "実行後の job に similarity_score と metrics_json が入る",
+        "既存テストが PASS"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_ratchet.py -v",
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_007",
+      "title": "PageSpec: 実DOMをテキスト/構造の正典にする",
+      "goal": "テキストをVLMのOCRに頼らず、source.html から一字一句の ground truth を供給する（監査D4）",
+      "scope": [
+        "page_spec.py: *_source.html から可視テキストインベントリ（DOM順）、見出し階層、ナビ/リンク一覧、実画像URL一覧を抽出",
+        "色抽出強化: HEX に加え rgb()/rgba()/hsl() 対応、近似色クラスタリング、面積支配色（背景）とアクセント色の分離（既存 design_extractor から移管・拡張）",
+        "生成プロンプトに『テキストはインベントリから一字一句そのまま使用。創作禁止』を明記し PageSpec を注入",
+        "GT が無い（FireShotのみ）場合は従来動作＋『画像内の文字を忠実に転写』指示に切替"
+      ],
+      "non_scope": ["アセットのダウンロード/切出し（task_008）", "セクション分割（task_009）"],
+      "files_to_read": [
+        "backend/app/services/replicator/design_extractor.py",
+        "backend/app/services/replicator/file_resolver.py",
+        "backend/app/services/replicator/prompts/generate_prompt.j2"
+      ],
+      "files_to_create": [
+        "backend/app/services/replicator/page_spec.py",
+        "backend/tests/test_page_spec.py"
+      ],
+      "files_to_modify": [
+        "backend/app/services/replicator/design_extractor.py",
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/prompts/generate_prompt.j2",
+        "backend/app/services/replicator/prompts/system_prompt.j2"
+      ],
+      "dependencies": ["task_003"],
+      "implementation_steps": [
+        "HTMLパース（標準ライブラリ or 既存依存内）で script/style/noscript を除外した可視テキストを DOM 順に抽出",
+        "色抽出を正規表現拡張＋クラスタリング（近似色の統合、白/透明の除外オプション）に改修",
+        "PageSpec dataclass → Jinja2 テンプレートへの注入とプロンプト改稿",
+        "実 source.html フィクスチャで抽出精度をテスト"
+      ],
+      "done_definition": [
+        "test_page_spec.py が PASS（テキスト順序・rgb()色抽出・背景色分離を検証）",
+        "GTありケースの生成でプロンプトにテキストインベントリが含まれることをログ/テストで確認"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_page_spec.py -v",
+        "make lint"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_008",
+      "title": "実アセット供給（gpt-image-2 生成、picsum 全廃）",
+      "goal": "ダミー画像による見た目の乖離を解消し、著作権リスクなしのアセットを供給する（監査D4）",
+      "scope": [
+        "assets.py: 構造分析（task_003 の AnalysisResult.image_regions bbox）で元PNGから画像領域を切出し、それを参照入力として gpt-image-2（Higgsfield 経由。着手時に higgsfield-generate スキルで統合方式を確定）に image-to-image 生成させ output/assets/ へ保存",
+        "gpt-image-2 が利用不可・失敗時は切出し画像をそのまま assets/ に保存するフォールバック",
+        "ロゴ・アイコン等の識別要素は切出し優先（source_url 到達可能時は site_scraper 復活による実DLも可）",
+        "プロンプトを『画像は必ず assets/ の実ファイル相対パスを使用。外部プレースホルダ禁止』に改稿",
+        "評価ハーネス: asset_coverage（ローカル参照=有効、picsum等=無効）に加え、視覚類似度の画像領域マスク（低ウェイト化）オプションを evaluation.py に追加（生成アセットは原本と画素一致しないため）"
+      ],
+      "non_scope": ["画像最適化・変換（そのまま保存）", "動画からのアセット抽出"],
+      "files_to_read": [
+        "backend/app/services/replicator/site_scraper.py",
+        "backend/app/services/replicator/analysis.py",
+        "backend/app/services/replicator/prompts/section_prompt_middle.j2"
+      ],
+      "files_to_create": [
+        "backend/app/services/replicator/assets.py",
+        "backend/tests/test_assets.py"
+      ],
+      "files_to_modify": [
+        "backend/app/services/replicator/site_scraper.py",
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/evaluation.py",
+        "backend/app/services/replicator/prompts/generate_prompt.j2",
+        "backend/app/services/replicator/prompts/section_prompt_first.j2",
+        "backend/app/services/replicator/prompts/section_prompt_middle.j2",
+        "backend/app/services/replicator/prompts/section_prompt_last.j2"
+      ],
+      "dependencies": ["task_003", "task_007"],
+      "implementation_steps": [
+        "higgsfield-generate スキルを読み、gpt-image-2 の呼び出し方式（CLI/API・認証・image-to-image 参照入力）を確定して config 化",
+        "bbox 切出し（PIL crop）とファイル命名規約（sec{N}_img{M}.png）を実装",
+        "切出し画像→gpt-image-2 image-to-image→assets/ 保存（失敗時は切出しをそのまま使用）を実装",
+        "site_scraper に画像URL収集＋ダウンロード機能を追加（ロゴ等の実DL用。タイムアウト・サイズ上限つき）",
+        "runner でアセットマニフェストを構築しプロンプトへ供給",
+        "評価に asset_coverage（ローカル参照数/画像要素数、picsum検出で0点）と画像領域マスクを実装"
+      ],
+      "done_definition": [
+        "GTありケースで生成HTMLの img src が assets/ 配下を指す",
+        "gpt-image-2 生成経路とフォールバック経路の両方がテストで確認できる（外部APIはモック）",
+        "picsum.photos が生成物から検出されない（テストで保証）",
+        "test_assets.py PASS"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_assets.py -v",
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_009",
+      "title": "セクションパイプライン再設計（名前空間＋決定的アセンブラ）",
+      "goal": "セクション間の CSS/JS 衝突と文字列連結マージを構造的に廃止する（監査D5）",
+      "scope": [
+        "構造分析（AnalysisResult.sections の y範囲）に基づく分割。等分割は廃止",
+        "各セクションをネイティブ解像度タイル（長辺≤2576px、必要ならサブタイル）で生成",
+        "生成規約: ルートは <section class=\"sec-{N}\">、CSS セレクタは .sec-{N} プレフィックスまたは :root のみ、色/フォント/間隔は tokens.css の CSS変数を参照、JS は IIFE でスコープ",
+        "CSS 検証器: 名前空間外セレクタを自動プレフィックス、変換不能なら該当セクションを1回だけ再生成",
+        "アセンブラ: 固定スケルトン + tokens.css + セクション断片を決定的に結合（multi_section_generator の _merge_results と正規表現タグ修復を削除）"
+      ],
+      "non_scope": ["検証ループ（task_010）", "ヘッダー固定・アニメーション等の高度な挙動再現"],
+      "files_to_read": [
+        "backend/app/services/replicator/multi_section_generator.py",
+        "backend/app/services/replicator/analysis.py",
+        "backend/tests/test_replicator_split.py"
+      ],
+      "files_to_create": [
+        "backend/app/services/replicator/section_pipeline.py",
+        "backend/tests/test_section_pipeline.py"
+      ],
+      "files_to_modify": [
+        "backend/app/services/replicator/multi_section_generator.py",
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/prompts/section_prompt_first.j2",
+        "backend/app/services/replicator/prompts/section_prompt_middle.j2",
+        "backend/app/services/replicator/prompts/section_prompt_last.j2",
+        "backend/tests/test_replicator_split.py"
+      ],
+      "dependencies": ["task_004", "task_007", "task_008"],
+      "implementation_steps": [
+        "AnalysisResult.sections から分割計画（y範囲＋担当アセット＋担当テキスト）を作る",
+        "セクションプロンプトを PageSpec/assets/名前空間規約込みで全面改稿（DOCTYPE等の役割分担指示を廃止し、断片のみ生成させる）",
+        "CSSパーサ（正規表現ベースの軽量実装で可）による名前空間検証＋自動プレフィックス",
+        "アセンブラとスナップショットテスト（同一入力→バイト同一出力）"
+      ],
+      "done_definition": [
+        "マージ後CSSに名前空間外セレクタが0件（テストで保証）",
+        "アセンブラが決定的（同一入力で同一出力）であるテストが PASS",
+        "ゴールデン1ケースの手動実行でセクション境界の視覚破綻が baseline より減少（run_eval で確認）"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_section_pipeline.py tests/test_replicator_split.py -v",
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_010",
+      "title": "閉ループ検証の実体化（VERIFYING_1..3 ＋ strict tool use パッチ）",
+      "goal": "『レンダリングして見て、悪い場所だけ直し、良くなった時だけ採用』を最大3周で自動化する",
+      "scope": [
+        "patcher.py: apply_patches ツール（strict: true、{file: html|css|js, search, replace, reason}[]）と厳密適用器（search 完全一致必須・不一致は棄却・1回の総削除行数上限）",
+        "runner のループ: 生成→保存→評価→不合格セクション抽出→劣化領域の画像ペア（目標タイル vs 現状レンダリングの同領域crop）＋該当コード断片を渡してパッチ生成→適用→再評価→ラチェット判定。VERIFYING_1..3 を実遷移、各周の結果を metrics_json に追記",
+        "合格条件（全セクション≥85% など config 化）達成で早期終了。3周で未達なら COMPLETED_WITH_WARNINGS",
+        "refinement.py の全文再生成コード（refine_generated_code）をパッチ方式に置換し、旧プロンプト（refinement_prompt.j2）を patch_prompt.j2 に置換"
+      ],
+      "non_scope": ["ブラッシュアップの改修（task_011）"],
+      "files_to_read": [
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/services/replicator/evaluation.py",
+        "backend/app/services/replicator/prompts/refinement_prompt.j2"
+      ],
+      "files_to_create": [
+        "backend/app/services/replicator/patcher.py",
+        "backend/app/services/replicator/prompts/patch_prompt.j2",
+        "backend/tests/test_patcher.py"
+      ],
+      "files_to_modify": [
+        "backend/app/services/replicator_runner.py",
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/config.py"
+      ],
+      "dependencies": ["task_006", "task_009"],
+      "implementation_steps": [
+        "strict tool use のツール定義（additionalProperties: false, required 全指定）と適用器＋単体テスト",
+        "劣化領域の crop ペア生成（ImageComparator の diff_regions を利用）",
+        "ループ制御・ステータス遷移・履歴記録を runner に実装",
+        "パッチが1件も適用できない/改善しない場合の打切り処理"
+      ],
+      "done_definition": [
+        "モックAPIでの結合テスト: 3周以内に合格→COMPLETED、未達→COMPLETED_WITH_WARNINGS の両経路が PASS",
+        "ジョブ実行後に VERIFYING_1..3 の遷移履歴と各周スコアが metrics_json に残る",
+        "全文再生成コードパス（旧 refine_generated_code の全文出力要求）が削除されている"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_patcher.py -v",
+        "cd backend && pytest tests/ -v",
+        "make type-check"
+      ],
+      "risk_level": "high"
+    },
+    {
+      "task_id": "task_011",
+      "title": "ブラッシュアップの実DOM化",
+      "goal": "refine_with_url を『URL文字列を祈って渡す』から『実ページを取得して局所修正』に変える",
+      "scope": [
+        "post_generation_url_refinement: site_scraper で実 DOM・computed styles・最新スクショを取得し、それを ground truth として task_010 のパッチループ（1周）を実行",
+        "取得失敗時（オフライン等）は既存スクショ基準のパッチループにフォールバック",
+        "旧実装（URL文字列のみのプロンプト・claude-opus-4-20250514）を削除"
+      ],
+      "non_scope": ["フロントの文言以外のUI変更"],
+      "files_to_read": [
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/schema/mutations.py",
+        "backend/app/services/replicator/site_scraper.py"
+      ],
+      "files_to_create": ["backend/tests/test_brushup.py"],
+      "files_to_modify": [
+        "backend/app/services/replicator/refinement.py",
+        "backend/app/services/replicator/prompts/post_refinement_prompt.j2",
+        "frontend/components/ReplicationProgress.tsx"
+      ],
+      "dependencies": ["task_008", "task_010"],
+      "implementation_steps": [
+        "site_scraper 呼び出し＋スクショ取得を brushup 前段に追加",
+        "パッチループ（1周・ラチェット付き）へ接続",
+        "モックで『実DOM入力がプロンプトに含まれる』『劣化時に破棄される』をテスト"
+      ],
+      "done_definition": [
+        "test_brushup.py PASS",
+        "brushup 実行後も他セクションのスコアが低下しない（ラチェット履歴で確認可能）"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/test_brushup.py -v",
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "medium"
+    },
+    {
+      "task_id": "task_012",
+      "title": "フロントエンド: スコア/検証状況の表示",
+      "goal": "ユーザーが『どこまで良くなったか』を数値で確認できるようにする",
+      "scope": [
+        "GET_REPLICATION_JOB に metricsJson を追加取得",
+        "ReplicationProgress: VERIFYING_N 中は『検証 N/3・類似度 xx%』、完了時はセクション別スコアの折りたたみ表示",
+        "codegen 再実行と型更新"
+      ],
+      "non_scope": ["新ページ・グラフ描画ライブラリ導入"],
+      "files_to_read": [
+        "frontend/components/ReplicationProgress.tsx",
+        "frontend/lib/graphql/queries.ts",
+        "frontend/types/index.ts"
+      ],
+      "files_to_create": [],
+      "files_to_modify": [
+        "frontend/components/ReplicationProgress.tsx",
+        "frontend/lib/graphql/queries.ts",
+        "frontend/types/index.ts"
+      ],
+      "dependencies": ["task_010"],
+      "implementation_steps": [
+        "クエリに metricsJson / similarityScore を追加",
+        "JSON パースして表示（パース失敗時は非表示にフォールバック）",
+        "npm run codegen → lint → build"
+      ],
+      "done_definition": [
+        "npm run build 成功",
+        "検証中/完了時にスコアが表示される（手動確認）"
+      ],
+      "verify_commands": [
+        "cd frontend && npm run codegen",
+        "cd frontend && npm run lint",
+        "cd frontend && npm run build"
+      ],
+      "risk_level": "low"
+    },
+    {
+      "task_id": "task_013",
+      "title": "（optional）prompt caching とコスト計測",
+      "goal": "反復ループのAPIコストを下げ、1ページあたりコストを可視化する",
+      "scope": [
+        "検証ループ内で再送される画像ブロック・固定システムプロンプトに cache_control: {type: ephemeral} を付与",
+        "usage（input/output/cache_read）を各呼び出しで集計し metrics_json に記録",
+        "run_eval レポートに 1ページあたりコスト概算を出力"
+      ],
+      "non_scope": ["Batch API 導入", "料金の厳密な会計"],
+      "files_to_read": [
+        "backend/app/services/replicator/claude_image_generator.py",
+        "backend/app/services/replicator/patcher.py"
+      ],
+      "files_to_create": [],
+      "files_to_modify": [
+        "backend/app/services/replicator/claude_image_generator.py",
+        "backend/app/services/replicator/patcher.py",
+        "backend/scripts/run_eval.py"
+      ],
+      "dependencies": ["task_010"],
+      "implementation_steps": [
+        "共通呼び出しヘルパーに cache_control 付与と usage 集計を実装",
+        "2周目以降で cache_read_input_tokens > 0 になることをログで確認"
+      ],
+      "done_definition": [
+        "検証ループ2周目で cache_read_input_tokens > 0（実行ログで確認）",
+        "metrics_json にトークン集計が記録される"
+      ],
+      "verify_commands": [
+        "cd backend && pytest tests/ -v"
+      ],
+      "risk_level": "low"
+    },
+    {
+      "task_id": "task_014",
+      "title": "最終評価とベースライン比較レポート",
+      "goal": "『劇的向上』を数値で証明し、未達項目を次アクションに落とす",
+      "scope": [
+        "ゴールデンセット全件を新パイプラインで再生成し run_eval で計測",
+        "docs/eval/final-report.md にベースライン比較（CFS/視覚/テキストF1/劣化発生率/コスト/所要時間）を記録",
+        "目標未達ケースの原因分析と残課題リスト"
+      ],
+      "non_scope": ["追加改修（レポートで課題化するのみ）"],
+      "files_to_read": ["docs/eval/baseline.md", "docs/eval/golden/manifest.json"],
+      "files_to_create": ["docs/eval/final-report.md"],
+      "files_to_modify": [],
+      "dependencies": ["task_010", "task_011", "task_012"],
+      "implementation_steps": [
+        "全ケース実行（コスト・時間も記録）",
+        "run_eval.py --golden で集計",
+        "比較表と所見を final-report.md へ"
+      ],
+      "done_definition": [
+        "final-report.md にベースライン比の改善が全KPIについて数値で示されている",
+        "make check-all が成功する"
+      ],
+      "verify_commands": [
+        "cd backend && python scripts/run_eval.py --golden",
+        "make check-all"
+      ],
+      "risk_level": "low"
+    }
+  ]
+}

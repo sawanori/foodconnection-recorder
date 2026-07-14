@@ -1,15 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useMutation, useLazyQuery } from '@apollo/client';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { useMutation } from '@apollo/client';
 import { CREATE_REPLICATION_JOB, START_REPLICATION } from '@/lib/graphql/mutations';
-import { SELECT_DIRECTORY } from '@/lib/graphql/queries';
+import { useDirectorySelector } from '@/hooks/useDirectorySelector';
+import { useToast } from '@/hooks/useToast';
 
 interface ReplicationFormProps {
   onJobStarted: (jobId: string) => void;
 }
-
-type SelectionTarget = 'input' | 'output' | null;
 
 type ModelType = 'CLAUDE' | 'GEMINI';
 
@@ -20,65 +19,57 @@ export function ReplicationForm({ onJobStarted }: ReplicationFormProps) {
   const [model, setModel] = useState<ModelType>('CLAUDE');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectionTarget, setSelectionTarget] = useState<SelectionTarget>(null);
 
-  // クエリ発行時のカウンターで新しい結果かどうかを判定
-  const queryCountRef = useRef(0);
-  const lastProcessedCountRef = useRef(0);
+  const { showToast } = useToast();
 
   const [createJob] = useMutation(CREATE_REPLICATION_JOB);
   const [startReplication] = useMutation(START_REPLICATION);
 
-  // ディレクトリ選択クエリ（1つだけ使用）
-  const [selectDirectory, { data: dirData, loading: dirLoading, error: dirError }] = useLazyQuery(SELECT_DIRECTORY, {
-    fetchPolicy: 'network-only',
-  });
+  // 入力フォルダ選択
+  const handleInputSelected = useCallback((path: string) => {
+    setInputFolder(path);
+  }, []);
 
-  // ディレクトリ選択結果を処理（loadingがfalseになった時のみ処理）
+  const {
+    selectDirectory: selectInputDir,
+    isSelecting: isSelectingInput,
+    error: inputDirError,
+  } = useDirectorySelector(handleInputSelected);
+
+  // 出力フォルダ選択
+  const handleOutputSelected = useCallback((path: string) => {
+    setOutputDir(path);
+  }, []);
+
+  const {
+    selectDirectory: selectOutputDir,
+    isSelecting: isSelectingOutput,
+    error: outputDirError,
+  } = useDirectorySelector(handleOutputSelected);
+
+  const isSelecting = isSelectingInput || isSelectingOutput;
+
+  // ディレクトリ選択エラーをtoastで表示
+  const lastInputDirErrorRef = useRef<string | null>(null);
+  const lastOutputDirErrorRef = useRef<string | null>(null);
+
   useEffect(() => {
-    // ローディング中は処理しない
-    if (dirLoading) return;
-
-    // 新しい結果でない場合はスキップ
-    if (queryCountRef.current === lastProcessedCountRef.current) return;
-
-    // この結果を処理済みとしてマーク
-    lastProcessedCountRef.current = queryCountRef.current;
-
-    if (dirData?.selectDirectory && selectionTarget) {
-      if (selectionTarget === 'input') {
-        setInputFolder(dirData.selectDirectory);
-      } else if (selectionTarget === 'output') {
-        setOutputDir(dirData.selectDirectory);
-      }
-      setSelectionTarget(null);
-    } else if (dirData && !dirData.selectDirectory && selectionTarget) {
-      // キャンセルされた場合
-      setSelectionTarget(null);
+    if (inputDirError && inputDirError !== lastInputDirErrorRef.current) {
+      lastInputDirErrorRef.current = inputDirError;
+      showToast(inputDirError, 'error');
+    } else if (!inputDirError) {
+      lastInputDirErrorRef.current = null;
     }
-  }, [dirData, dirLoading, selectionTarget]);
+  }, [inputDirError, showToast]);
 
   useEffect(() => {
-    if (dirError && selectionTarget) {
-      setSelectionTarget(null);
-      console.error('Directory selection error:', dirError);
-      setError(`フォルダの選択に失敗しました: ${dirError.message}`);
+    if (outputDirError && outputDirError !== lastOutputDirErrorRef.current) {
+      lastOutputDirErrorRef.current = outputDirError;
+      showToast(outputDirError, 'error');
+    } else if (!outputDirError) {
+      lastOutputDirErrorRef.current = null;
     }
-  }, [dirError, selectionTarget]);
-
-  const handleSelectInputFolder = useCallback(() => {
-    setSelectionTarget('input');
-    setError(null);
-    queryCountRef.current += 1;
-    selectDirectory();
-  }, [selectDirectory]);
-
-  const handleSelectOutputDir = useCallback(() => {
-    setSelectionTarget('output');
-    setError(null);
-    queryCountRef.current += 1;
-    selectDirectory();
-  }, [selectDirectory]);
+  }, [outputDirError, showToast]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,10 +112,6 @@ export function ReplicationForm({ onJobStarted }: ReplicationFormProps) {
     }
   };
 
-  const isSelectingInput = selectionTarget === 'input';
-  const isSelectingOutput = selectionTarget === 'output';
-  const isSelecting = selectionTarget !== null;
-
   return (
     <div className="bg-white rounded-lg shadow-md p-6">
       <h2 className="text-2xl font-semibold mb-4">サイト複製</h2>
@@ -152,7 +139,7 @@ export function ReplicationForm({ onJobStarted }: ReplicationFormProps) {
             />
             <button
               type="button"
-              onClick={handleSelectInputFolder}
+              onClick={selectInputDir}
               disabled={isSubmitting || isSelecting}
               className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
@@ -182,16 +169,14 @@ export function ReplicationForm({ onJobStarted }: ReplicationFormProps) {
             />
             <button
               type="button"
-              onClick={handleSelectOutputDir}
+              onClick={selectOutputDir}
               disabled={isSubmitting || isSelecting}
               className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             >
               {isSelectingOutput ? '選択中...' : '参照'}
             </button>
           </div>
-          <p className="text-sm text-gray-500 mt-1">
-            HTML/CSS/JSファイルの出力先フォルダ
-          </p>
+          <p className="text-sm text-gray-500 mt-1">HTML/CSS/JSファイルの出力先フォルダ</p>
         </div>
 
         {/* 参照URL（ブラッシュアップ用） */}
@@ -215,9 +200,7 @@ export function ReplicationForm({ onJobStarted }: ReplicationFormProps) {
 
         {/* モデル選択 */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            生成モデル
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">生成モデル</label>
           <div className="flex gap-4">
             <label className="flex items-center cursor-pointer">
               <input

@@ -4,11 +4,13 @@
 Playwrightを使用してWebページからデータを抽出します。
 """
 import re
-from typing import List, Dict, Optional
-from playwright.async_api import async_playwright, Page
+from typing import Dict, List, Optional
+
+from playwright.async_api import Page, async_playwright
+
 from app.config import settings
+from app.services.errors import ElementNotFoundError, NetworkError, TimeoutError
 from app.utils.filename import sanitize_filename
-from app.services.errors import NetworkError, TimeoutError, ElementNotFoundError
 
 # 除外するパス（ポートフォリオ以外のページ）
 EXCLUDED_PATHS = {

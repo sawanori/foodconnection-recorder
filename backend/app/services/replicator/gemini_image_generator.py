@@ -5,24 +5,37 @@ Google GenAI SDKを使用してスクリーンショット画像からHTML/CSS/J
 動画入力にも対応しています。
 """
 import base64
-import io
 import logging
 import os
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, cast
 
 from google import genai
 from google.genai import types
-from PIL import Image
 
 from .base_image_generator import (
+    SYSTEM_PROMPT,
     BaseImageGenerator,
     ImageGenerationError,
-    SYSTEM_PROMPT,
-    GENERATE_PROMPT_TEMPLATE,
+    render_fix_code_prompt,
+    render_generate_prompt,
 )
 
 logger = logging.getLogger(__name__)
+
+# Gemini 生成設定。Gemini はサンプリング温度をサポートするため 0.2 を使う。
+_GEMINI_MAX_OUTPUT_TOKENS = 16384
+_GEMINI_TEMPERATURE = 0.2
+
+
+def _gemini_config() -> "types.GenerateContentConfig":
+    """Gemini 用の GenerateContentConfig を生成する（共通設定）。"""
+    # mypy は **dict 展開ではキーワード引数の対応を検証できないため、
+    # 値は変えずに明示的なキーワード引数として渡す。
+    return types.GenerateContentConfig(
+        max_output_tokens=_GEMINI_MAX_OUTPUT_TOKENS,
+        temperature=_GEMINI_TEMPERATURE,
+    )
 
 
 class GeminiImageGenerator(BaseImageGenerator):
@@ -50,6 +63,118 @@ class GeminiImageGenerator(BaseImageGenerator):
     def get_model_name(self) -> str:
         """使用しているモデル名を返す"""
         return f"Gemini ({self.model})"
+
+    # ------------------------------------------------------------------
+    # レスポンスパース（Gemini 専用の最小移植）
+    #
+    # Gemini は structured outputs が使えないため、Claude 側から削除した
+    # テキスト -> JSON 抽出ロジックを本クラス内にプライベートコピーとして保持する。
+    # ------------------------------------------------------------------
+    def _parse_response(self, result_text: str) -> Dict[str, str]:
+        """APIレスポンス（テキスト）を {html, css, js} にパースする。"""
+        generated = self._gemini_extract_json(result_text)
+        for field in ("html", "css", "js"):
+            if field not in generated:
+                generated[field] = "" if field == "js" else f"/* {field} not generated */"
+                logger.warning(f"Missing required field '{field}' in response, using default")
+        logger.info("Response parsed successfully")
+        return generated
+
+    def _gemini_extract_json(self, result_text: str) -> Dict[str, str]:
+        """result テキストから JSON を抽出する（複数の手段で試行）。"""
+        import json
+        import re
+
+        # 方法1: ```json ... ``` ブロック
+        code_block_match = re.search(r'```json\s*([\s\S]*?)\s*```', result_text)
+        if code_block_match:
+            try:
+                return cast(Dict[str, str], json.loads(code_block_match.group(1)))
+            except json.JSONDecodeError:
+                pass
+
+        # 方法2: ``` ... ``` ブロック
+        code_block_match = re.search(r'```\s*([\s\S]*?)\s*```', result_text)
+        if code_block_match:
+            try:
+                return cast(Dict[str, str], json.loads(code_block_match.group(1)))
+            except json.JSONDecodeError:
+                pass
+
+        # 方法3: ```json で始まるが閉じられていない（トークン切れ）
+        if '```json' in result_text:
+            json_start = result_text.find('```json') + 7
+            repaired = self._gemini_repair_json(result_text[json_start:].strip())
+            if repaired:
+                return repaired
+
+        # 方法4: { ... } を抽出
+        json_match = re.search(r'\{[\s\S]*\}', result_text)
+        if json_match:
+            try:
+                return cast(Dict[str, str], json.loads(json_match.group(0)))
+            except json.JSONDecodeError:
+                pass
+
+        # 方法5: { から修復
+        if '{' in result_text:
+            repaired = self._gemini_repair_json(result_text[result_text.find('{'):])
+            if repaired:
+                return repaired
+
+        # 方法6: 全体を JSON として試行
+        try:
+            return cast(Dict[str, str], json.loads(result_text))
+        except json.JSONDecodeError:
+            pass
+
+        raise ImageGenerationError(
+            f"Could not extract JSON from response.\nResponse preview: {result_text[:500]}..."
+        )
+
+    def _gemini_repair_json(self, json_str: str) -> Optional[Dict[str, str]]:
+        """途切れた可能性のある JSON の修復を試みる。"""
+        import json
+        import re
+
+        try:
+            return cast(Dict[str, str], json.loads(json_str))
+        except json.JSONDecodeError:
+            pass
+
+        result: Dict[str, str] = {}
+        for key in ("html", "css", "js"):
+            match = re.search(rf'"{key}"\s*:\s*"', json_str)
+            if match:
+                value = self._gemini_extract_string_value(json_str, match.end())
+                if value is not None:
+                    result[key] = value
+
+        if result:
+            logger.info(f"Repaired truncated JSON, extracted keys: {list(result.keys())}")
+            return result
+        return None
+
+    def _gemini_extract_string_value(self, text: str, start: int) -> Optional[str]:
+        """JSON 文字列値をエスケープ処理付きで抽出する。"""
+        result = []
+        i = start
+        while i < len(text):
+            char = text[i]
+            if char == '\\' and i + 1 < len(text):
+                next_char = text[i + 1]
+                mapping = {'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}
+                result.append(mapping.get(next_char, next_char))
+                i += 2
+            elif char == '"':
+                return ''.join(result)
+            else:
+                result.append(char)
+                i += 1
+
+        if result:
+            return ''.join(result)
+        return None
 
     async def generate_from_image(
         self,
@@ -85,8 +210,7 @@ class GeminiImageGenerator(BaseImageGenerator):
 
         # HTMLコンテキストの準備
         if html_content:
-            # 中括弧をエスケープ（.format()対策）
-            html_context = html_content.replace('{', '{{').replace('}', '}}')
+            html_context = html_content
             logger.info(f"Using HTML context: {len(html_content)} chars")
         else:
             html_context = "（提供なし）"
@@ -124,21 +248,12 @@ class GeminiImageGenerator(BaseImageGenerator):
         design_fonts: str = "（画像から推測してください）"
     ) -> str:
         """システムプロンプトと生成プロンプトを結合"""
-        try:
-            generation_prompt = GENERATE_PROMPT_TEMPLATE.format(
-                viewport_width=viewport_width,
-                viewport_height=viewport_height,
-                html_context=html_context,
-                design_colors=design_colors,
-                design_fonts=design_fonts
-            )
-        except KeyError as e:
-            # テンプレート側のプレースホルダと合わない場合のフォールバック
-            logger.warning(f"Failed to format prompt with html_context: {e}. Falling back.")
-            generation_prompt = f"""
-            Generate HTML/CSS/JS from this image.
-            Viewport: {viewport_width}x{viewport_height}
-            """
+        generation_prompt = render_generate_prompt(
+            viewport_width=viewport_width,
+            html_context=html_context,
+            design_colors=design_colors,
+            design_fonts=design_fonts,
+        )
         return f"{SYSTEM_PROMPT}\n\n{generation_prompt}"
 
     async def _call_api_with_image(
@@ -185,10 +300,7 @@ class GeminiImageGenerator(BaseImageGenerator):
                         ]
                     )
                 ],
-                config=types.GenerateContentConfig(
-                    max_output_tokens=16384,
-                    temperature=0.2,
-                )
+                config=_gemini_config()
             )
 
             # レスポンスの確認
@@ -228,12 +340,10 @@ class GeminiImageGenerator(BaseImageGenerator):
         Returns:
             修正後のコード
         """
-        from .base_image_generator import FIX_CODE_PROMPT_TEMPLATE
-
         logger.info("Fixing code based on verification report...")
 
         # プロンプト作成
-        prompt = FIX_CODE_PROMPT_TEMPLATE.format(diff_report=diff_report)
+        prompt = render_fix_code_prompt(diff_report=diff_report)
 
         # 現在のコードを追加
         prompt += "\n\n## 現在のコード\n"
@@ -269,10 +379,7 @@ class GeminiImageGenerator(BaseImageGenerator):
                         ]
                     )
                 ],
-                config=types.GenerateContentConfig(
-                    max_output_tokens=16384,
-                    temperature=0.2,
-                )
+                config=_gemini_config()
             )
 
             if not response.text:
@@ -387,10 +494,7 @@ class GeminiImageGenerator(BaseImageGenerator):
                         ]
                     )
                 ],
-                config=types.GenerateContentConfig(
-                    max_output_tokens=16384,
-                    temperature=0.2,
-                )
+                config=_gemini_config()
             )
 
             if not response.text:
@@ -433,7 +537,6 @@ class GeminiImageGenerator(BaseImageGenerator):
         Returns:
             {"html": "...", "css": "...", "js": "..."}
         """
-        import re
 
         logger.info("Starting Gemini 3-step generation with HTML splitting")
 
@@ -524,10 +627,9 @@ class GeminiImageGenerator(BaseImageGenerator):
             # 閉じタグの後で分割
             total_len = len(html_content)
             part_size = total_len // num_parts
-            parts = []
+            parts: list = []
 
             for i in range(num_parts):
-                start = 0 if i == 0 else parts_ends[i-1] if i > 0 else 0
                 target_end = (i + 1) * part_size if i < num_parts - 1 else total_len
 
                 # target_end以降で最初の > を探す
@@ -633,10 +735,7 @@ class GeminiImageGenerator(BaseImageGenerator):
                         ]
                     )
                 ],
-                config=types.GenerateContentConfig(
-                    max_output_tokens=16384,
-                    temperature=0.2,
-                )
+                config=_gemini_config()
             )
 
             if response.text:
@@ -694,10 +793,7 @@ class GeminiImageGenerator(BaseImageGenerator):
                                 ]
                             )
                         ],
-                        config=types.GenerateContentConfig(
-                            max_output_tokens=16384,
-                            temperature=0.2,
-                        )
+                        config=_gemini_config()
                     )
 
                     if response.text:

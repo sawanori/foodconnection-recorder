@@ -1,0 +1,31 @@
+{
+  "cfs": 0.83,
+  "visual_overall": 0.92,
+  "visual_sections": [
+    63.85,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "text_f1": null,
+  "asset_coverage": 0.0,
+  "height_ratio": 0.0865,
+  "details": {
+    "generated_dir": "../output/smoke_phase1/case_05_ebisu_sushi",
+    "target_screenshot_path": "../docs/eval/golden/inputs/case_05_ebisu_sushi/target_screenshot.png",
+    "source_html_path": null,
+    "viewport_width": 1366,
+    "section_count": 6,
+    "generated_dimensions": {
+      "width": 1366,
+      "height": 900
+    },
+    "target_dimensions": {
+      "width": 1366,
+      "height": 10406
+    },
+    "section_mean": 10.64
+  }
+}

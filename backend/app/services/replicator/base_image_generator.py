@@ -5,294 +5,130 @@
 """
 import base64
 import io
-import json
 import logging
-import re
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from PIL import Image
 
+from app.config import settings
+
+from .prompts.loader import render_prompt
+
 logger = logging.getLogger(__name__)
 
-# システムプロンプト（共通）
-SYSTEM_PROMPT = """あなたはピクセルパーフェクトなWebデザインの専門家です。
-スクリーンショット画像を精密に分析し、見た目が完全に一致するHTML/CSS/JSコードを生成します。
-
-重要な注意点:
-- 色は正確なHEX値またはRGB値を使用
-- フォントサイズ、行間、余白はピクセル単位で正確に
-- レイアウトはFlexboxまたはGridで正確に再現
-- 要素の配置、サイズ、間隔を画像と完全一致させる
-
-必ずJSON形式で出力してください。"""
-
-# 生成プロンプトテンプレート（共通）
-# 生成プロンプトテンプレート（共通）
-GENERATE_PROMPT_TEMPLATE = """
-添付の画像はWebページのスクリーンショットです。
-この見た目を再現し、レスポンシブ対応のHTML/CSS/JSコードを生成してください。
-
-## 提供されたリソース
-1. **スクリーンショット画像**: 最終的な見た目の正解です。
-2. **デザイン要素（抽出済み）**:
-   - 色: {design_colors}
-   - フォント: {design_fonts}
-   **重要**: これらの色やフォントを優先的に使用してください。
-3. **HTMLソースコード（抜粋）**:
-   ```html
-   {html_context}
-   ```
-   **重要**: テキスト、リンクURL、クラス名、ID構造は、このHTMLソースを「正解」として使用してください。
-   ただし、スタイル（色、余白、配置）は画像（視覚情報）を優先してください。
-
-## 精密な再現のための要件
-
-### レイアウト（レスポンシブ対応必須）
-- デスクトップ基準: {viewport_width}px幅で画像と同じ見た目を再現
-- **Box Model**: 全要素に `box-sizing: border-box;` を適用してください。
-- **Flexible Layouts**: FlexboxまたはCSS Gridを使用し、`gap` プロパティを活用して要素間の余白を制御してください（margin相殺の問題を避けるため）。
-- ヘッダー、ナビゲーション、コンテンツエリア、フッターの構造を維持。
-
-### レスポンシブデザイン（必須）
-- meta viewport: <meta name="viewport" content="width=device-width, initial-scale=1">
-- max-width と width: 100% を活用してコンテナを可変に。固定幅（width: 1200px等）は避けるか、max-widthと併用してください。
-- メディアクエリを使用:
-  - @media (max-width: 1024px) - タブレット用調整
-  - @media (max-width: 768px) - スマートフォン用調整
-- モバイルでは:
-  - ナビゲーションはハンバーガーメニューまたは縦並びに
-  - 横並びの要素は縦並びに変更
-  - フォントサイズを適切に調整
-  - 余白・パディングを縮小
-
-### 色とスタイル
-- 背景色、テキスト色、ボーダー色は「デザイン要素」または画像から正確に抽出
-- グラデーションや影があれば再現
-- ボタンやリンクのホバー効果も推測して実装
-
-### タイポグラフィ
-- フォントファミリー: 提供された「デザイン要素」のフォントを優先。日本語サイトならNoto Sans JP、游ゴシック等をフォールバックとして設定。
-- フォントサイズ、太さ、行間、文字間隔を正確に
-- テキストの配置（左揃え、中央揃え等）
-- モバイルではclamp()やvwを使用して可変フォントサイズにしない方が無難です（読みやすさ優先でrem/px調整推奨）。
-
-### 画像
-- すべての画像は https://picsum.photos/幅/高さ を使用
-- 異なる画像には https://picsum.photos/幅/高さ?random=番号 を使用
-- 画像にはmax-width: 100%; height: auto; を設定してアスペクト比を維持
-
-## 出力ファイル
-1. index.html - 完全なHTML
-2. styles.css - すべてのスタイル
-3. script.js - インタラクション（必要な場合のみ）
-
-## ファイル参照（厳守）
-HTMLでは以下の形式でCSS/JSを参照してください（./ は付けない）:
-- CSSリンク: <link rel="stylesheet" href="styles.css">
-- JSスクリプト: <script src="script.js"></script>
-
-## 出力形式（厳守）
-以下のJSON形式で出力してください。他のテキストは含めないでください。
-
-```json
-{{
-  "html": "<!DOCTYPE html>...(完全なHTML、CSSは<head>内でstyles.cssを参照、JSは</body>直前でscript.jsを参照)",
-  "css": "/* styles.css の内容 */...",
-  "js": "// script.js の内容（必要に応じて）..."
-}}
-```
-"""
-
-# 修正指示プロンプト
-FIX_CODE_PROMPT_TEMPLATE = """
-現在、生成されたWebサイトの検証を行っています。
-検証の結果、以下の問題点が見つかりました。
-
-## 検証レポート（差分）
-{diff_report}
-
-## 現在のコード status
-HTML, CSS, JSは既に生成済みですが、上記の指摘事項を修正する必要があります。
-
-## 修正の指示
-1. 検証レポートで指摘された視覚的な差異（色、サイズ、配置、余白など）を修正してください。
-2. 指摘されていない部分は変更しないでください。
-3. コード全体を再出力してください。
-
-## 出力形式（厳守）
-以下のJSON形式で出力してください。
-
-```json
-{{
-  "html": "...",
-  "css": "...",
-  "js": "..."
-}}
-```
-"""
-
-# CSS/JS専用生成プロンプト（HTMLソースがある場合用）
-# セマンティック再構築プロンプト（HTMLソースを参考にするが、構造は作り直す）
-SEMANTIC_RECONSTRUCTION_PROMPT_TEMPLATE = """
-添付の画像はWebページのスクリーンショットです。
-**提供されたHTMLソースコードからテキストとリンク情報を抽出し、スクリーンショットの見た目をピクセルパーフェクトに再現する新しいHTML/CSS/JSを生成してください。**
-
-## アプローチ: 「コンテンツはコピー、構造は再構築」
-1. **テキスト・リンク**: 提供されたHTMLソースコードから正確なテキスト、リンク先URL (`href`)、画像URL (`src`) をコピーして使用してください。
-2. **構造 (HTML)**: 提供されたHTMLのDOM構造に縛られないでください。デザインを再現するために最適でクリーンな、セマンティックなHTML構造（`<header>`, `<main>`, `<section>`, `<footer>`等）を**新しく設計**してください。
-3. **スタイル (CSS)**: 画像の見た目（レイアウト、色、余白、フォント）を優先し、それを実現するためのCSSをゼロから作成してください。元のクラス名を使おうとせず、分かりやすいクラス名（例: `.hero-section`, `.nav-link`）を新しく付けてください。
-
-## 提供されたリソース
-1. **スクリーンショット画像**: 最終的な見た目の正解です。
-2. **デザイン要素（抽出済み）**:
-   - 色: {design_colors}
-   - フォント: {design_fonts}
-3. **HTMLソースコード（コンテンツ参照用）**:
-```html
-{html_content}
-```
-**重要**: このHTMLから「テキスト」と「リンクURL」を正確に抽出してください。ただし、クラス名やdivのネスト構造は**無視**して、よりきれいな構造に書き換えて構いません。
-
-## 生成要件
-
-### コード品質
-- **HTML**: セマンティックで読みやすい構造。不要なdivネストを排除。
-- **CSS**: Scopedなクラス命名を推奨。Flexbox/Gridを適切に使用。
-- **レスポンシブ**: モバイル（SP）とデスクトップ（PC）の両方で崩れないように。
-
-### 再現の優先順位
-1. **見た目の再現性** (画像と一致しているか)
-2. **テキストの正確性** (HTMLソースと一致しているか)
-3. **リンクの機能性** (hrefが正しいか)
-
-## 出力ファイル
-1. index.html - 再構築されたHTML
-2. styles.css - 新しいCSS
-3. script.js - 新しいJavaScript
-
-## 出力形式（厳守）
-以下のJSON形式で出力してください。
-
-```json
-{{
-  "html": "<!DOCTYPE html>...(完全なHTML)",
-  "css": "/* styles.css */...",
-  "js": "// script.js..."
-}}
-```
-"""
+# Prompt constants rendered from Jinja2 templates.
+# Templates with no variables are rendered once at module load time.
+SYSTEM_PROMPT = render_prompt("system_prompt.j2")
 
 
-# ========================================
-# 3段階生成プロンプト（HTML → CSS → JS）
-# ========================================
+def render_generate_prompt(
+    *, viewport_width, html_context, design_colors, design_fonts, page_spec_block="", assets_block="", **kwargs
+) -> str:
+    """Render the main generation prompt template.
 
-# Step 1: HTMLクリーンアップ（元のHTMLを整形）
-HTML_CLEANUP_PROMPT = """
-以下のHTMLソースコードをクリーンアップしてください。
+    Args:
+        page_spec_block: task_007 の PageSpec.to_prompt_block() 出力（GTありの
+            場合のみ非空）。空文字列なら generate_prompt.j2 側の
+            {% if page_spec_block %} 分岐でテキスト忠実度の代替指示が使われる。
+        assets_block: task_008 の assets.build_assets_manifest_block() 出力
+            （アセットが1つも無い場合は空文字列）。非空なら generate_prompt.j2
+            側の {% if assets_block %} 分岐で実アセット参照の指示が注入される。
+    """
+    return render_prompt(
+        "generate_prompt.j2",
+        viewport_width=viewport_width,
+        html_context=html_context,
+        design_colors=design_colors,
+        design_fonts=design_fonts,
+        page_spec_block=page_spec_block,
+        assets_block=assets_block,
+    )
 
-## 要件
-1. **構造の整理**: 不要なdivのネスト、空要素、コメントを削除
-2. **セマンティック化**: 適切なHTML5タグ（header, main, section, footer, nav, article等）に置き換え
-3. **コンテンツ保持**: テキスト、リンクURL（href）、画像URL（src）は**絶対に変更しない**
-4. **クラス名整理**: 分かりやすいクラス名に置き換え（例: `.hero-section`, `.nav-menu`）
-5. **CSS/JSリンク**: 外部ファイル参照に変更
-   - <link rel="stylesheet" href="styles.css">
-   - <script src="script.js"></script>
 
-## 元のHTMLソース
-```html
-{html_content}
-```
+def render_fix_code_prompt(*, diff_report, **kwargs) -> str:
+    """Render the fix-code prompt template."""
+    return render_prompt("fix_code_prompt.j2", diff_report=diff_report)
 
-## 出力形式
-クリーンアップされたHTMLのみをJSON形式で出力してください。
 
-```json
-{{
-  "html": "<!DOCTYPE html>..."
-}}
-```
-"""
+def render_semantic_reconstruction_prompt(*, design_colors, design_fonts, html_content, **kwargs) -> str:
+    """Render the semantic reconstruction prompt template."""
+    return render_prompt(
+        "semantic_reconstruction_prompt.j2",
+        design_colors=design_colors,
+        design_fonts=design_fonts,
+        html_content=html_content,
+    )
 
-# Step 2: スクリーンショットからCSS生成
-CSS_FROM_SCREENSHOT_PROMPT = """
-添付のスクリーンショット画像を参照して、以下のHTMLに対応するCSSを生成してください。
 
-## 参照HTML
-```html
-{html_content}
-```
+def render_html_cleanup_prompt(*, html_content, **kwargs) -> str:
+    """Render the HTML cleanup prompt template."""
+    return render_prompt("html_cleanup_prompt.j2", html_content=html_content)
 
-## デザイン要素
-- 抽出された色: {design_colors}
-- 抽出されたフォント: {design_fonts}
 
-## CSS生成要件
-1. **視覚的再現**: スクリーンショットの見た目を忠実に再現
-2. **色**: 正確なHEX値またはRGB値を使用（デザイン要素を参考に）
-3. **フォント**: フォントファミリー、サイズ、太さ、行間を正確に
-4. **レイアウト**: Flexbox/CSS Gridを使用して正確な配置
-5. **余白**: margin/paddingを正確に（box-sizing: border-box推奨）
-6. **背景**: 背景色、グラデーション、パターンを再現
-7. **ボーダー**: 枠線、角丸を正確に
-8. **レスポンシブ**: メディアクエリで768px以下のスマホ対応
+def render_css_from_screenshot_prompt(*, html_content, design_colors, design_fonts, **kwargs) -> str:
+    """Render the CSS-from-screenshot prompt template."""
+    return render_prompt(
+        "css_from_screenshot_prompt.j2",
+        html_content=html_content,
+        design_colors=design_colors,
+        design_fonts=design_fonts,
+    )
 
-## 画像のプレースホルダ
-- 画像URLは元のHTMLから抽出したものを使用
-- 見つからない場合は https://picsum.photos/幅/高さ を使用
 
-## 出力形式
-CSSのみをJSON形式で出力してください。
+def render_js_from_video_prompt(*, html_content, css_content, **kwargs) -> str:
+    """Render the JS-from-video prompt template."""
+    return render_prompt(
+        "js_from_video_prompt.j2",
+        html_content=html_content,
+        css_content=css_content,
+    )
 
-```json
-{{
-  "css": "/* styles.css */..."
-}}
-```
-"""
 
-# Step 3: 動画からJS生成（アニメーション・インタラクション）
-JS_FROM_VIDEO_PROMPT = """
-添付の動画は、Webページをスクロールしながら録画したものです。
-動画を分析して、以下のHTMLに対応するJavaScriptを生成してください。
+# -----------------------------------------------------------------------
+# Backward-compatible aliases (string constants) for callers that used
+# GENERATE_PROMPT_TEMPLATE.format(...) etc.  These are kept so that
+# existing code that imports them continues to work, but new code should
+# prefer the render_* functions above.
+# -----------------------------------------------------------------------
+GENERATE_PROMPT_TEMPLATE = render_prompt(
+    "generate_prompt.j2",
+    viewport_width="{viewport_width}",
+    html_context="{html_context}",
+    design_colors="{design_colors}",
+    design_fonts="{design_fonts}",
+)
 
-## 参照HTML
-```html
-{html_content}
-```
+FIX_CODE_PROMPT_TEMPLATE = render_prompt(
+    "fix_code_prompt.j2",
+    diff_report="{diff_report}",
+)
 
-## 参照CSS
-```css
-{css_content}
-```
+SEMANTIC_RECONSTRUCTION_PROMPT_TEMPLATE = render_prompt(
+    "semantic_reconstruction_prompt.j2",
+    design_colors="{design_colors}",
+    design_fonts="{design_fonts}",
+    html_content="{html_content}",
+)
 
-## 動画から抽出すべき情報
-1. **スクロールアニメーション**: 要素が表示されるときのフェードイン、スライドイン等
-2. **ホバーエフェクト**: ボタンや画像のホバー時の変化
-3. **ナビゲーション**: ハンバーガーメニューの開閉、スムーススクロール
-4. **スライダー/カルーセル**: 画像の自動切り替えやスワイプ
-5. **モーダル/ポップアップ**: 表示・非表示のトリガー
-6. **その他インタラクション**: クリック、フォーム送信等
+HTML_CLEANUP_PROMPT = render_prompt(
+    "html_cleanup_prompt.j2",
+    html_content="{html_content}",
+)
 
-## JS生成要件
-1. **バニラJS**: 外部ライブラリを使用しない（必要最小限のコード）
-2. **イベントリスナー**: DOMContentLoadedで初期化
-3. **パフォーマンス**: requestAnimationFrame、IntersectionObserverを適切に使用
-4. **アクセシビリティ**: キーボード操作も考慮
+CSS_FROM_SCREENSHOT_PROMPT = render_prompt(
+    "css_from_screenshot_prompt.j2",
+    html_content="{html_content}",
+    design_colors="{design_colors}",
+    design_fonts="{design_fonts}",
+)
 
-## 出力形式
-JavaScriptのみをJSON形式で出力してください。
-アニメーションが見つからない場合は最小限の初期化コードを返してください。
-
-```json
-{{
-  "js": "// script.js..."
-}}
-```
-"""
+JS_FROM_VIDEO_PROMPT = render_prompt(
+    "js_from_video_prompt.j2",
+    html_content="{html_content}",
+    css_content="{css_content}",
+)
 
 
 class ImageGenerationError(Exception):
@@ -300,8 +136,22 @@ class ImageGenerationError(Exception):
     pass
 
 
+class TileRequiredError(ImageGenerationError):
+    """
+    品質下限（quality>=MIN_JPEG_QUALITY, scale>=MIN_IMAGE_SCALE）を守ったまま
+    base64 予算に収められないため、画像をタイル分割する必要があることを示す。
+
+    呼び出し側はこれを捕捉し、encode_image_as_tiles() で縦分割して
+    複数 image ブロックとして送る。
+    """
+    pass
+
+
 class BaseImageGenerator(ABC):
     """画像ベースジェネレーターの抽象基底クラス"""
+
+    # 隣接タイルのオーバーラップ幅（px）。境界のテキスト・要素の分断を避ける。
+    TILE_OVERLAP_PX: int = 40
 
     @abstractmethod
     async def generate_from_image(
@@ -357,14 +207,43 @@ class BaseImageGenerator(ABC):
         """使用しているモデル名を返す"""
         pass
 
-    def _prepare_image(self, image_path: str, max_size_bytes: int = 3 * 1024 * 1024, skip_crop: bool = False) -> tuple[Image.Image, str]:
+    async def _call_api_with_image(
+        self,
+        image_data: str,
+        media_type: str,
+        prompt: str,
+        use_system_prompt: bool = True,
+    ) -> Dict[str, str]:
         """
-        画像を前処理（クロップ・圧縮の準備）
+        単一画像ブロックで生成 API を呼び出す（サブクラスで実装）。
+
+        マルチセクション/タイル経路から共通に呼ばれるため基底で宣言する。
+        """
+        raise NotImplementedError
+
+    async def _call_api_with_tiles(
+        self,
+        img: Image.Image,
+        prompt: str,
+        use_system_prompt: bool = True,
+    ) -> Dict[str, str]:
+        """
+        画像を縦タイルに分割し、複数 image ブロックで生成 API を呼び出す
+        （サブクラスで実装。既定はタイル非対応として単発エンコードを要求）。
+        """
+        raise NotImplementedError
+
+    def _prepare_image(self, image_path: str, max_size_bytes: int = 3 * 1024 * 1024) -> tuple[Image.Image, str]:
+        """
+        画像を前処理（RGB化のみ。フルページのクロップは行わない）
+
+        task_004: フルページスクリーンショットのクロップ（h>w*3→w*2切捨て）を全廃した。
+        情報を落とさずに VLM へ渡し、base64 予算に収まらない場合は
+        encode_image_as_tiles() で縦分割する方針に統一している。
 
         Args:
             image_path: 画像ファイルパス
-            max_size_bytes: 最大サイズ（3MBに設定し、base64エンコード後に4MB以下に収める）
-            skip_crop: Trueの場合、フルページ画像をクロップしない（マルチセクション生成用）
+            max_size_bytes: 後方互換のため残す未使用パラメータ
 
         Returns:
             (処理済みPILイメージ, 画像パス)
@@ -377,22 +256,18 @@ class BaseImageGenerator(ABC):
         img = Image.open(image_path)
         logger.info(f"Original image size: {img.size}")
 
-        # フルページスクリーンショット（高さが幅の3倍以上）の場合、クロップ
-        # ただし、skip_cropがTrueの場合はクロップしない（マルチセクション生成で全体を使う）
-        if not skip_crop and img.height > img.width * 3:
-            crop_height = min(img.height, img.width * 2)
-            img = img.crop((0, 0, img.width, crop_height))
-            logger.info(f"Cropped to viewport: {img.size}")
+        return self._to_rgb(img), image_path
 
-        # RGBに変換
+    @staticmethod
+    def _to_rgb(img: Image.Image) -> Image.Image:
+        """RGBA/その他モードを白背景合成で RGB に変換する（JPEGはアルファ非対応）。"""
         if img.mode == 'RGBA':
             background = Image.new('RGB', img.size, (255, 255, 255))
             background.paste(img, mask=img.split()[3])
-            img = background
-        elif img.mode != 'RGB':
-            img = img.convert('RGB')
-
-        return img, image_path
+            return background
+        if img.mode != 'RGB':
+            return img.convert('RGB')
+        return img
 
     def _encode_image_to_base64(
         self,
@@ -400,7 +275,12 @@ class BaseImageGenerator(ABC):
         max_base64_size_bytes: int = 3_600_000  # 3.6MB（Claude 5MBの70%、安全マージン30%）
     ) -> tuple[str, str]:
         """
-        PIL ImageをBase64エンコード（Claude API 5MB制限を確実に遵守）
+        PIL ImageをBase64エンコード（品質下限を守る非破壊エンコード）
+
+        task_004: 品質下限ポリシー。PNG → JPEG q90 → ... と下げる試行を
+        「quality >= MIN_JPEG_QUALITY かつ scale >= MIN_IMAGE_SCALE の範囲」に
+        制限する。範囲内で base64 予算に収まらなければ TileRequiredError を送出し、
+        呼び出し側でタイル分割にフォールバックさせる（品質劣化させない）。
 
         Args:
             img: PILイメージ
@@ -408,328 +288,195 @@ class BaseImageGenerator(ABC):
 
         Returns:
             (base64エンコードされた画像データ, メディアタイプ)
+
+        Raises:
+            TileRequiredError: 品質下限を守ったまま予算に収められない場合
         """
-        # RGBAモードの場合はRGBに変換（JPEGはアルファチャンネル非対応）
-        if img.mode == 'RGBA':
-            bg = Image.new('RGB', img.size, (255, 255, 255))
-            bg.paste(img, mask=img.split()[3])
-            img = bg
-        elif img.mode != 'RGB':
-            img = img.convert('RGB')
+        img = self._to_rgb(img)
 
-        # バイナリデータの目標サイズ（Base64は約33%増加するため）
-        max_binary_size = int(max_base64_size_bytes / 1.33)
+        # 高品質PNG（可逆）でまず試す
+        base64_data, base64_size = self._encode_png(img)
+        if base64_size <= max_base64_size_bytes:
+            logger.info(
+                f"PNG size: base64={base64_size/1024/1024:.2f}MB (OK)"
+            )
+            return base64_data, "image/png"
 
-        # 高品質PNGとしてエンコードを試みる
+        logger.info(f"PNG too large (base64={base64_size/1024/1024:.2f}MB), trying JPEG within quality floor...")
+        # 品質下限内での JPEG エンコード（超過時は TileRequiredError）
+        return self._encode_jpeg_within_floor(img, max_base64_size_bytes), "image/jpeg"
+
+    @staticmethod
+    def _encode_png(img: Image.Image) -> tuple[str, int]:
+        """PNG エンコードして (base64, base64バイト長) を返す。"""
         buffer = io.BytesIO()
         img.save(buffer, format='PNG', optimize=True)
         data = buffer.getvalue()
-
-        # Base64エンコード後のサイズを検証
         base64_data = base64.standard_b64encode(data).decode("utf-8")
-        base64_size = len(base64_data.encode('utf-8'))
+        return base64_data, len(base64_data.encode('utf-8'))
 
-        if base64_size <= max_base64_size_bytes:
-            logger.info(f"PNG size: binary={len(data)/1024/1024:.2f}MB, base64={base64_size/1024/1024:.2f}MB (OK)")
-            return base64_data, "image/png"
-
-        # PNGが大きすぎる場合、高品質JPEGで試す
-        logger.info(f"PNG too large (base64={base64_size/1024/1024:.2f}MB), trying JPEG...")
+    @staticmethod
+    def _encode_jpeg(img: Image.Image, quality: int) -> tuple[str, int]:
+        """指定 quality で JPEG エンコードして (base64, base64バイト長) を返す。"""
         buffer = io.BytesIO()
-        img.save(buffer, format='JPEG', quality=90, optimize=True)
+        img.save(buffer, format='JPEG', quality=quality, optimize=True)
         data = buffer.getvalue()
-
         base64_data = base64.standard_b64encode(data).decode("utf-8")
-        base64_size = len(base64_data.encode('utf-8'))
+        return base64_data, len(base64_data.encode('utf-8'))
 
-        if base64_size <= max_base64_size_bytes:
-            logger.info(f"JPEG size: binary={len(data)/1024/1024:.2f}MB, base64={base64_size/1024/1024:.2f}MB (OK)")
-            return base64_data, "image/jpeg"
-
-        # まだ大きい場合は段階的に圧縮
-        logger.warning(f"JPEG still too large (base64={base64_size/1024/1024:.2f}MB), compressing...")
-        return self._compress_and_encode_with_validation(img, max_base64_size_bytes), "image/jpeg"
-
-    def _compress_and_encode_with_validation(
+    def _encode_jpeg_within_floor(
         self,
         img: Image.Image,
-        max_base64_size_bytes: int
+        max_base64_size_bytes: int,
     ) -> str:
         """
-        PIL Imageを圧縮してBase64エンコード（サイズ検証付き）
-        
-        Base64エンコード後のサイズを実際に計算しながら、
-        確実に制限内に収まるまで圧縮を繰り返す。
-        
-        Args:
-            img: PILイメージ
-            max_base64_size_bytes: Base64エンコード後の最大サイズ
-            
-        Returns:
-            Base64エンコードされた画像データ
+        品質下限（quality>=MIN_JPEG_QUALITY, scale>=MIN_IMAGE_SCALE）を守りながら
+        JPEG エンコードを試み、予算に収まる最初の base64 を返す。
+
+        試行順: (scale=1.0, q=95→...→MIN_JPEG_QUALITY) → (scale をMIN_IMAGE_SCALEまで
+        0.02刻みで下げつつ各点で q=95→MIN_JPEG_QUALITY)。すべて超過なら TileRequiredError。
+
+        Raises:
+            TileRequiredError: 下限内で予算に収まらない場合
         """
-        quality = 85  # 初期品質を90から85に下げる
-        scale = 1.0
-        attempts = 0
-        max_attempts = 20
+        min_quality = settings.MIN_JPEG_QUALITY
+        min_scale = settings.MIN_IMAGE_SCALE
 
-        while attempts < max_attempts:
-            attempts += 1
+        # スケール候補: 1.0 から min_scale まで（0.02刻み、必ず min_scale を含める）
+        scales = [1.0]
+        s = 1.0
+        while s - 0.02 >= min_scale - 1e-9:
+            s = round(s - 0.02, 4)
+            scales.append(s)
+        if scales[-1] > min_scale:
+            scales.append(min_scale)
 
-            # スケーリング
-            if scale < 1.0:
-                new_width = int(img.width * scale)
-                new_height = int(img.height * scale)
-                resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-            else:
+        smallest_seen = None  # (base64_size, base64_data) の最小候補（エラーメッセージ用）
+        for scale in scales:
+            if scale >= 1.0:
                 resized = img
-
-            # JPEG圧縮
-            buffer = io.BytesIO()
-            resized.save(buffer, format='JPEG', quality=quality, optimize=True)
-            data = buffer.getvalue()
-
-            # Base64エンコードして実際のサイズをチェック
-            base64_data = base64.standard_b64encode(data).decode("utf-8")
-            base64_size = len(base64_data.encode('utf-8'))
-
-            if base64_size <= max_base64_size_bytes:
-                logger.info(
-                    f"Compressed successfully: binary={len(data)/1024/1024:.2f}MB, "
-                    f"base64={base64_size/1024/1024:.2f}MB "
-                    f"(scale={scale:.2f}, quality={quality}, attempts={attempts})"
-                )
-                return base64_data
-
-            # 圧縮パラメータの調整（より積極的に）
-            if quality > 70:
-                quality -= 5
-            elif quality > 50:
-                quality -= 3
-            elif scale > 0.7:
-                scale -= 0.05
-                quality = 85
-            elif scale > 0.5:
-                scale -= 0.05
-                quality = 80
             else:
-                scale -= 0.05
-                quality = 75
-                if scale < 0.3:
-                    logger.error(
-                        f"Could not compress below limit: base64={base64_size/1024/1024:.2f}MB "
-                        f"(limit={max_base64_size_bytes/1024/1024:.2f}MB) after {attempts} attempts"
+                new_width = max(1, int(img.width * scale))
+                new_height = max(1, int(img.height * scale))
+                resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+
+            for quality in range(95, min_quality - 1, -5):
+                base64_data, base64_size = self._encode_jpeg(resized, quality)
+                if smallest_seen is None or base64_size < smallest_seen[0]:
+                    smallest_seen = (base64_size, base64_data)
+                if base64_size <= max_base64_size_bytes:
+                    logger.info(
+                        f"JPEG within floor: base64={base64_size/1024/1024:.2f}MB "
+                        f"(scale={scale:.2f}, quality={quality}) (OK)"
                     )
-                    # 最後の手段：さらに小さくリサイズ
-                    final_scale = 0.25
-                    final_width = int(img.width * final_scale)
-                    final_height = int(img.height * final_scale)
-                    resized = img.resize((final_width, final_height), Image.Resampling.LANCZOS)
-                    buffer = io.BytesIO()
-                    resized.save(buffer, format='JPEG', quality=60, optimize=True)
-                    data = buffer.getvalue()
-                    return base64.standard_b64encode(data).decode("utf-8")
+                    return base64_data
 
-        # ここには到達しないはずだが、念のため
-        return base64_data
-
-    def _compress_and_encode(self, img: Image.Image, max_size_bytes: int) -> str:
-        """PIL Imageオブジェクトを圧縮してbase64エンコード"""
-        quality = 90
-        scale = 1.0
-
-        while True:
-            if scale < 1.0:
-                new_width = int(img.width * scale)
-                new_height = int(img.height * scale)
-                resized = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
-            else:
-                resized = img
-
-            buffer = io.BytesIO()
-            resized.save(buffer, format='JPEG', quality=quality, optimize=True)
-            data = buffer.getvalue()
-
-            if len(data) <= max_size_bytes:
-                logger.info(f"Compressed to {len(data) / 1024 / 1024:.2f}MB (scale={scale:.2f}, quality={quality})")
-                return base64.standard_b64encode(data).decode("utf-8")
-
-            if quality > 60:
-                quality -= 5
-            elif scale > 0.5:
-                scale -= 0.1
-                quality = 90
-            else:
-                scale -= 0.1
-                if scale < 0.3:
-                    logger.warning(f"Could not compress below {len(data) / 1024 / 1024:.2f}MB")
-                    return base64.standard_b64encode(data).decode("utf-8")
-
-    def _parse_response(self, result_text: str) -> Dict[str, str]:
-        """
-        APIレスポンスをパース
-
-        Args:
-            result_text: APIからのテキストレスポンス
-
-        Returns:
-            {"html": "...", "css": "...", "js": "..."}
-
-        Raises:
-            ImageGenerationError: パース失敗時
-        """
-        generated = self._extract_json_from_result(result_text)
-
-        # 必須フィールド検証
-        required_fields = ["html", "css", "js"]
-        for field in required_fields:
-            if field not in generated:
-                generated[field] = "" if field == "js" else f"/* {field} not generated */"
-                logger.warning(f"Missing required field '{field}' in response, using default")
-
-        logger.info("Response parsed successfully")
-        return generated
-
-    def _extract_json_from_result(self, result_text: str) -> Dict[str, str]:
-        """
-        result テキストからJSONを抽出
-
-        Args:
-            result_text: APIからのテキスト
-
-        Returns:
-            抽出されたJSON辞書
-
-        Raises:
-            ImageGenerationError: 抽出失敗時
-        """
-        # 方法1: ```json ... ``` ブロックから抽出
-        code_block_match = re.search(r'```json\s*([\s\S]*?)\s*```', result_text)
-        if code_block_match:
-            json_str = code_block_match.group(1)
-            try:
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-        # 方法2: ``` ... ``` ブロックから抽出
-        code_block_match = re.search(r'```\s*([\s\S]*?)\s*```', result_text)
-        if code_block_match:
-            json_str = code_block_match.group(1)
-            try:
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-        # 方法3: ```json で始まるが閉じられていない場合（トークン制限で途切れた場合）
-        if '```json' in result_text:
-            json_start = result_text.find('```json') + 7
-            json_str = result_text[json_start:].strip()
-            repaired = self._repair_truncated_json(json_str)
-            if repaired:
-                return repaired
-
-        # 方法4: { で始まり } で終わる部分を抽出
-        json_match = re.search(r'\{[\s\S]*\}', result_text)
-        if json_match:
-            json_str = json_match.group(0)
-            try:
-                return json.loads(json_str)
-            except json.JSONDecodeError:
-                pass
-
-        # 方法5: { で始まる部分から修復を試みる
-        if '{' in result_text:
-            json_start = result_text.find('{')
-            json_str = result_text[json_start:]
-            repaired = self._repair_truncated_json(json_str)
-            if repaired:
-                return repaired
-
-        # 方法6: 全体をJSONとして試行
-        try:
-            return json.loads(result_text)
-        except json.JSONDecodeError:
-            pass
-
-        raise ImageGenerationError(
-            f"Could not extract JSON from response.\n"
-            f"Response preview: {result_text[:500]}..."
+        # 下限を守ったまま収まらなかった → タイル分割が必要
+        smallest_mb = (smallest_seen[0] / 1024 / 1024) if smallest_seen else 0.0
+        raise TileRequiredError(
+            f"Cannot fit image in base64 budget "
+            f"({max_base64_size_bytes/1024/1024:.2f}MB) while keeping "
+            f"quality>={min_quality} and scale>={min_scale} "
+            f"(smallest tried={smallest_mb:.2f}MB, image={img.size}); tiling required"
         )
 
-    def _repair_truncated_json(self, json_str: str) -> Optional[Dict[str, str]]:
+    def encode_image_as_tiles(
+        self,
+        img: Image.Image,
+        max_base64_size_bytes: int = 3_600_000,
+    ) -> List[dict]:
         """
-        途切れたJSONの修復を試みる
+        画像を縦に分割し、各タイルが品質下限を守ったまま base64 予算に収まるようにする。
+
+        制約:
+        - 各タイルの長辺 <= MAX_TILE_LONG_EDGE（claude-opus-4-8 vision の縮小境界 2576px）
+        - 各タイルが品質下限内（quality>=MIN_JPEG_QUALITY, scale>=MIN_IMAGE_SCALE）で
+          base64 予算に収まる
+        - 隣接タイルは TILE_OVERLAP_PX(=40px) オーバーラップする（境界のテキスト・要素の
+          分断を避けるため）
+        - タイルの y範囲の和集合は画像全体（0..height）をカバーする
 
         Args:
-            json_str: 途切れた可能性のあるJSON文字列
+            img: PILイメージ
+            max_base64_size_bytes: 1タイルあたりの Base64 最大サイズ
 
         Returns:
-            修復されたJSON辞書、または修復失敗時None
+            [{"data": b64, "media_type": ..., "y_start": int, "y_end": int}, ...]
+            （上から順）
+
+        Raises:
+            ImageGenerationError: タイル数が MAX_TILES_PER_REQUEST を超える場合
+                （異常に長大なページ）
         """
-        # まずそのまま試行
-        try:
-            return json.loads(json_str)
-        except json.JSONDecodeError:
-            pass
+        img = self._to_rgb(img)
+        width, height = img.size
+        overlap = self.TILE_OVERLAP_PX
+        max_tiles = settings.MAX_TILES_PER_REQUEST
 
-        # html, css, js のキーを探して個別に抽出
-        result = {}
+        # 1タイルの最大コンテンツ高さ（長辺制約）。幅も長辺に含めて評価する。
+        # 長辺は max(width, tile_height) なので、tile_height の上限は MAX_TILE_LONG_EDGE。
+        max_tile_height = settings.MAX_TILE_LONG_EDGE
 
-        for key in ["html", "css", "js"]:
-            pattern = rf'"{key}"\s*:\s*"'
-            match = re.search(pattern, json_str)
-            if match:
-                start = match.end()
-                value = self._extract_json_string_value(json_str, start)
-                if value is not None:
-                    result[key] = value
+        # 必要タイル数を長辺制約から見積もり、境界を等間隔で決める。
+        # まず高さ方向の必要分割数（オーバーラップ込みで全域をカバー）。
+        num_tiles = max(1, -(-height // max_tile_height))  # ceil(height / max_tile_height)
 
-        if result:
-            logger.info(f"Repaired truncated JSON, extracted keys: {list(result.keys())}")
-            return result
+        while True:
+            if num_tiles > max_tiles:
+                raise ImageGenerationError(
+                    f"Image too tall to tile within {max_tiles} tiles "
+                    f"(size={img.size}, need>{num_tiles}); abnormally long page"
+                )
 
-        return None
+            boundaries = self._tile_boundaries(height, num_tiles, overlap)
+            tiles: List[dict] = []
+            need_more = False
+            for y_start, y_end in boundaries:
+                tile_img = img.crop((0, y_start, width, y_end))
+                try:
+                    data, media_type = self._encode_image_to_base64(
+                        tile_img, max_base64_size_bytes=max_base64_size_bytes
+                    )
+                except TileRequiredError:
+                    # このタイルは品質下限内で収まらない → 分割数を増やして再試行
+                    need_more = True
+                    break
+                tiles.append(
+                    {
+                        "data": data,
+                        "media_type": media_type,
+                        "y_start": y_start,
+                        "y_end": y_end,
+                    }
+                )
 
-    def _extract_json_string_value(self, text: str, start: int) -> Optional[str]:
+            if need_more:
+                num_tiles += 1
+                continue
+
+            logger.info(
+                f"Tiled image into {len(tiles)} tiles "
+                f"(size={img.size}, overlap={overlap}px)"
+            )
+            return tiles
+
+    @staticmethod
+    def _tile_boundaries(height: int, num_tiles: int, overlap: int) -> List[tuple[int, int]]:
         """
-        JSON文字列値を抽出（エスケープ処理対応）
+        画像高さを num_tiles 個の (y_start, y_end) に分割する。
 
-        Args:
-            text: テキスト
-            start: 開始位置（開始クォートの次）
-
-        Returns:
-            抽出された文字列値
+        - 各タイルは前後 overlap px ずつ隣接タイルと重なる（端タイルは外側に重ならない）
+        - 和集合は 0..height を隙間なくカバーする
         """
-        result = []
-        i = start
-        while i < len(text):
-            char = text[i]
-            if char == '\\' and i + 1 < len(text):
-                next_char = text[i + 1]
-                if next_char == 'n':
-                    result.append('\n')
-                elif next_char == 't':
-                    result.append('\t')
-                elif next_char == 'r':
-                    result.append('\r')
-                elif next_char == '"':
-                    result.append('"')
-                elif next_char == '\\':
-                    result.append('\\')
-                else:
-                    result.append(next_char)
-                i += 2
-            elif char == '"':
-                return ''.join(result)
-            else:
-                result.append(char)
-                i += 1
-
-        if result:
-            return ''.join(result)
-        return None
+        base = height / num_tiles
+        boundaries: List[tuple[int, int]] = []
+        for i in range(num_tiles):
+            core_start = int(round(i * base))
+            core_end = int(round((i + 1) * base)) if i < num_tiles - 1 else height
+            y_start = max(0, core_start - (overlap if i > 0 else 0))
+            y_end = min(height, core_end + (overlap if i < num_tiles - 1 else 0))
+            boundaries.append((y_start, y_end))
+        return boundaries
 
 
 def create_image_generator(model_type: str = "claude") -> BaseImageGenerator:
